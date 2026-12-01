@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "homepage": "https://shubhamtatvamasi.com/post-quantum/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShubhamTatvamasi/post-quantum.git"
+  },
   "engines": {
     "node": ">=22"
   },

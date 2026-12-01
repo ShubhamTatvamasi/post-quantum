@@ -52,7 +52,7 @@ import { counts } from "@/data/domains";
         Not legal or compliance advice.
       </p>
       <p class="mono">
-        Astro + Svelte · built and deployed by GitHub Actions · edition {site.edition}
+        <a href={site.repo}>Source</a> · Astro + Svelte · built and deployed by GitHub Actions · edition {site.edition}
       </p>
     </div>
   </div>
@@ -132,6 +132,15 @@ import { counts } from "@/data/domains";
     font-size: 11px;
     color: var(--faint);
     max-width: 60ch;
+  }
+  .foot-bottom a {
+    color: var(--text-soft);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+  }
+  .foot-bottom a:hover {
+    color: var(--text);
   }
   @media (max-width: 860px) {
     .foot-top { grid-template-columns: 1fr 1fr; }

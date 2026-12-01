@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 /**
  * Deployment target: GitHub Pages project site.
- * https://<user>.github.io/<repo>/  or  https://example.com/<repo>/
+ * Live: https://shubhamtatvamasi.com/post-quantum/
  *
  * The base path is derived from the repository name during CI, so renaming
  * the repository is enough. Override locally with BASE_PATH if needed.

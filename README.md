@@ -1,9 +1,12 @@
 # Post-Quantum Atlas
 
+[![Deploy to GitHub Pages](https://github.com/ShubhamTatvamasi/post-quantum/actions/workflows/deploy.yml/badge.svg)](https://github.com/ShubhamTatvamasi/post-quantum/actions/workflows/deploy.yml)
+
 A visual field guide to post-quantum cryptography: the NIST standards, the protocols
 that carry them, and every place in the stack that has to change.
 
-**Live path:** `https://shubhamtatvamasi.com/<repo>/`
+**Live:** <https://shubhamtatvamasi.com/post-quantum/>  
+**Repository:** <https://github.com/ShubhamTatvamasi/post-quantum>
 
 Built with **Astro 5 + Svelte 5**. Static output, no runtime, no analytics, no external
 fonts. Deployed by **GitHub Actions** to **GitHub Pages**.
@@ -24,13 +27,14 @@ fonts. Deployed by **GitHub Actions** to **GitHub Pages**.
 | `/timeline/` | Standards, deployments and policy deadlines, 1994 → 2035 |
 | `/threat/` | Shor, Grover, harvest-now-decrypt-later, and the honest uncertainty |
 | `/sizes/` | Packet-budget calculator and the full size table |
-| `/glossary/` | 47 terms with search and group filters |
+| `/glossary/` | 48 terms with search and group filters |
 | `/paths/` | Five curated reading routes |
 | `/review/` | Flashcards |
 | `/cheatsheet/` | Printable one-pager with sizes, dates, commands and vendor questions |
 
 Everything is static HTML. The interactive parts are small Svelte islands loaded only
-where they are used.
+where they are used. The theme is **system-first**: it follows the OS by default and
+remembers a manual Light or Dark choice.
 
 ---
 
@@ -61,27 +65,41 @@ Node 22+ is recommended.
 ## Deployment
 
 The workflow is `.github/workflows/deploy.yml`. It runs on every push to `main`, builds
-the site, uploads `dist/` as a Pages artifact, and deploys it.
+the site, uploads `dist/` as a Pages artifact, and deploys it to
+**<https://shubhamtatvamasi.com/post-quantum/>**.
 
-### First-time setup
+### How this deployment is configured
 
-1. Push this repository to GitHub.
+- Repository: `ShubhamTatvamasi/post-quantum`
+- Pages source: **GitHub Actions** (`build_type: workflow`)
+- Custom domain: `shubhamtatvamasi.com` (on the user site)
+- Project path: `/post-quantum/`
+- Certificate: managed by GitHub Pages, HTTPS enforced
+
+No `CNAME` file is needed in this repository. GitHub Pages serves the project under
+`/post-quantum/` on the user site's custom domain.
+
+### First-time setup (fork or rename)
+
+1. Push the repository to GitHub.
 2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
 3. Push to `main` (or run the workflow manually).
 
 The base path is derived from the repository name in CI:
 
 ```js
-GITHUB_REPOSITORY = "owner/post-quantum"  →  base = "/post-quantum"
+GITHUB_REPOSITORY = "ShubhamTatvamasi/post-quantum"  →  base = "/post-quantum"
 ```
 
 So renaming the repository is enough — no config change. The special case
 `owner.github.io` is served at the domain root and is handled automatically.
 
 ### Custom domain / subpath
-If the site is served at `https://shubhamtatvamasi.com/post-quantum/`, keep the
-repository name `post-quantum` and add the custom domain in **Settings → Pages**.
-GitHub Pages will serve the project at `/<repo>/` under that domain.
+
+This project is served at `https://shubhamtatvamasi.com/post-quantum/`, so the
+repository stays named `post-quantum` and the custom domain lives on the user site
+(`shubhamtatvamasi.com`). GitHub Pages serves the project at `/<repo>/` under that
+domain.
 
 If you instead serve it at the root of a domain, set an explicit base:
 
@@ -200,8 +218,10 @@ src/
 
 ## Design notes
 
-- **Dark-first**, with a persisted light theme. The theme is applied before first paint
-  to avoid a flash.
+- **System-first theme**: follows `prefers-color-scheme` by default, with persisted
+  **Light** and **Dark** overrides. The three-state toggle cycles System → Light → Dark,
+  updates live when the OS preference changes, and applies the effective theme before
+  first paint to avoid a flash.
 - **Colour is semantic**: cyan = key establishment, amber = signatures, green =
   deployed/symmetric, violet = quantum threat, red = risk. The same colours are used in
   every diagram.
@@ -225,7 +245,7 @@ Then spot-check the things that break most often:
 
 - [ ] `dist/404.html` exists (GitHub Pages needs it at the root)
 - [ ] `dist/sitemap-index.xml` exists and uses the right domain
-- [ ] `/<repo>/` loads with assets under `/<repo>/_astro/`
+- [ ] `/post-quantum/` loads with assets under `/post-quantum/_astro/`
 - [ ] `openssl` / `ssh` commands in the atlas are still accurate
 - [ ] the edition string and "verified" date are current
 

@@ -6,6 +6,8 @@ export const site = {
     "A visual field guide to post-quantum cryptography: the NIST standards, the protocols that carry them, and every place in the stack that has to change.",
   updated: "December 2026",
   edition: "2026.12",
+  live: "https://shubhamtatvamasi.com/post-quantum/",
+  repo: "https://github.com/ShubhamTatvamasi/post-quantum",
 };
 
 export function url(path = "/"): string {
