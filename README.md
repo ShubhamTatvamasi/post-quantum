@@ -219,8 +219,8 @@ src/
 ## Design notes
 
 - **System-first theme**: follows `prefers-color-scheme` by default, with persisted
-  **Light** and **Dark** overrides. The three-state toggle cycles System → Light → Dark,
-  updates live when the OS preference changes, and applies the effective theme before
+  **Light** and **Dark** overrides. The theme menu offers System, Light and Dark; System
+  updates live when the OS preference changes, and the effective theme is applied before
   first paint to avoid a flash.
 - **Colour is semantic**: cyan = key establishment, amber = signatures, green =
   deployed/symmetric, violet = quantum threat, red = risk. The same colours are used in

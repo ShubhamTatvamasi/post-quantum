@@ -58,11 +58,11 @@
   --text-soft: #2b3a4b;
   --muted: #5a6979;
   --faint: #5f6b79;
-  --kem: #078da4;
+  --kem: #067487;
   --kem-dim: rgba(7, 141, 164, 0.1);
-  --sig: #a86a00;
+  --sig: #8a5700;
   --sig-dim: rgba(168, 106, 0, 0.1);
-  --sym: #178a4c;
+  --sym: #0f6b3a;
   --sym-dim: rgba(23, 138, 76, 0.1);
   --threat: #6d4bc4;
   --threat-dim: rgba(109, 75, 196, 0.1);
@@ -302,7 +302,7 @@ hr {
 }
 .btn-kem {
   --btn-bg: var(--kem);
-  --btn-fg: #031018;
+  --btn-fg: var(--bg);
 }
 
 /* ---------- surfaces ---------- */

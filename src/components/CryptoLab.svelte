@@ -590,7 +590,7 @@
   }
   .ctl:hover:not(:disabled) { border-color: var(--line-strong); color: var(--text); }
   .ctl:disabled { opacity: 0.3; cursor: default; }
-  .ctl.play { width: 36px; background: var(--mode); color: #041016; border-color: transparent; font-size: 9px; }
+  .ctl.play { width: 36px; background: var(--mode); color: var(--bg); border-color: transparent; font-size: 9px; }
   .ctrl-count { font-family: var(--mono); font-size: 9.5px; color: var(--faint); margin-left: 6px; }
   .reset {
     border: 0;
