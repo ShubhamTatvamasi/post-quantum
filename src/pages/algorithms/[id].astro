@@ -1,0 +1,482 @@
+---
+import Base from "@/layouts/Base.astro";
+import { algorithms, fmtBytes, type Algorithm } from "@/data/algorithms";
+import { domains } from "@/data/domains";
+import { url } from "@/lib/site";
+
+export function getStaticPaths() {
+  return algorithms.map((algorithm) => ({
+    params: { id: algorithm.id },
+    props: { algorithm },
+  }));
+}
+
+const { algorithm: a } = Astro.props as { algorithm: Algorithm };
+const idx = algorithms.findIndex((x) => x.id === a.id);
+const prev = idx > 0 ? algorithms[idx - 1] : null;
+const next = idx < algorithms.length - 1 ? algorithms[idx + 1] : null;
+
+const usedBy = domains.filter((d) => d.tools.includes(a.id));
+const maxArtifact = Math.max(...a.params.map((p) => p.artifact ?? 0), 1);
+
+const snippets: Record<string, { lang: string; title: string; code: string }[]> = {
+  "ml-kem": [
+    {
+      lang: "openssl",
+      title: "Generate a key and inspect the sizes",
+      code: "openssl genpkey -algorithm ML-KEM-768 -out kem.key\nopenssl pkey -in kem.key -text -noout | head -20",
+    },
+    {
+      lang: "go",
+      title: "Encapsulate and decapsulate (Go 1.24+)",
+      code: 'import "crypto/mlkem"\n\ndk, _ := mlkem.GenerateKey768()\nct, ss := dk.EncapsulationKey().Encapsulate()\nss2, err := dk.Decapsulate(ct)\n// ss == ss2, len(ct) == 1088',
+    },
+  ],
+  "ml-dsa": [
+    {
+      lang: "openssl",
+      title: "Generate a keypair, sign and verify",
+      code: "openssl genpkey -algorithm ML-DSA-65 -out mldsa.key\nopenssl pkey -in mldsa.key -pubout -out mldsa.pub\nopenssl dgst -sign mldsa.key -out artifact.sig artifact.bin\nopenssl dgst -verify mldsa.pub -signature artifact.sig artifact.bin",
+    },
+  ],
+  "slh-dsa": [
+    {
+      lang: "openssl",
+      title: "List the parameter sets, then generate one",
+      code: "openssl list -signature-algorithms | grep -i slh\nopenssl genpkey -algorithm SLH-DSA-SHA2-128s -out slh.key",
+    },
+  ],
+  "lms-xmss": [
+    {
+      lang: "openssl",
+      title: "Check whether your provider exposes stateful hash-based signatures",
+      code: "openssl list -signature-algorithms | grep -iE 'lms|xmss'\n# Production signing belongs in an HSM with enforced state.",
+    },
+  ],
+  "x25519mlkem768": [
+    {
+      lang: "shell",
+      title: "Negotiate the hybrid group with a real server",
+      code: "openssl s_client -connect example.com:443 \\\n  -groups X25519MLKEM768 -tls1_3 </dev/null \\\n  | grep -i 'Negotiated TLS1.3 group'",
+    },
+    {
+      lang: "nginx",
+      title: "Offer the hybrid group at the terminator",
+      code: "ssl_protocols TLSv1.3;\nssl_ecdh_curve X25519MLKEM768:X25519;",
+    },
+  ],
+  "fn-dsa": [
+    {
+      lang: "status",
+      title: "There is nothing to call yet",
+      code: "FIPS 206 is not published.\nNIST revised the plan in September 2026 (fixed-point arithmetic).\nNo initial public draft was available as of November 2026.\nUse ML-DSA today and revisit when the draft lands.",
+    },
+  ],
+  hqc: [
+    {
+      lang: "status",
+      title: "Track, do not ship",
+      code: "Selected March 2025 for standardization.\nDraft expected 2026; final targeted 2027.\nNo final standard, limited production deployment.",
+    },
+  ],
+};
+
+const code = snippets[a.id] ?? [];
+const rec =
+  a.params.find((p) => p.level === 3) ??
+  a.params.find((p) => p.level === 1) ??
+  a.params[0];
+
+const recLevelText = rec.level ? `NIST category ${rec.level}` : "varies by parameter";
+const bytes = (n: number | null) => (n === null ? "—" : `${n.toLocaleString()} B`);
+const kindLabel =
+  a.kind === "kem"
+    ? "Key establishment"
+    : a.kind === "hybrid"
+      ? "Hybrid"
+      : a.kind === "stateful"
+        ? "Stateful signature"
+        : "Signature";
+
+
+---
+
+<Base title={a.name} description={a.summary}>
+  <article>
+    <header class="algo-hero">
+      <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href={url("/algorithms/")}>NIST shelf</a><span>/</span><span>{a.standard}</span>
+        </nav>
+
+        <div class="hero-grid">
+          <div>
+            <div class="hero-tags">
+              <span class="tag">{kindLabel}</span>
+              <span class="tag">{a.statusLabel}</span>
+            </div>
+            <h1 class="display">{a.name}</h1>
+            <p class="aka">{a.aka}</p>
+            <p class="lede">{a.summary}</p>
+          </div>
+          <div class="hero-stat">
+            <span class="hs-label">Recommended set</span>
+            <span class="hs-value">{rec.label}</span>
+            <span class="hs-sub">{recLevelText}</span>
+            <div class="hs-rows">
+              <div><span>public</span><strong>{rec.publicKey ? fmtBytes(rec.publicKey) : "—"}</strong></div>
+              <div><span>{rec.artifactLabel}</span><strong>{rec.artifact ? fmtBytes(rec.artifact) : "—"}</strong></div>
+              <div><span>secret</span><strong>{rec.secretKey ? fmtBytes(rec.secretKey) : "—"}</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="wrap body-grid">
+      <div class="content">
+        <section class="block">
+          <div class="block-head"><span>01</span><h2>Parameters and sizes</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Parameter set</th>
+                  <th class="num">Level</th>
+                  <th class="num">Public key</th>
+                  <th class="num">Secret key</th>
+                  <th class="num">{a.params[0]?.artifactLabel ?? "Artifact"}</th>
+                  <th class="bar-col">Relative size</th>
+                </tr>
+              </thead>
+              <tbody>
+                {a.params.map((p) => (
+                  <tr>
+                    <td><span class="mono strong">{p.label}</span>{p.note && <span class="note-cell">{p.note}</span>}</td>
+                    <td class="num">{p.level}</td>
+                    <td class="num">{p.publicKey ? p.publicKey.toLocaleString() : "—"}</td>
+                    <td class="num">{p.secretKey ? p.secretKey.toLocaleString() : "—"}</td>
+                    <td class="num">{p.artifact ? p.artifact.toLocaleString() : "—"}</td>
+                    <td class="bar-col">
+                      {p.artifact ? (
+                        <span class="minibar">
+                          <span style={`width:${(p.artifact / maxArtifact) * 100}%;background:${a.accent === "kem" ? "var(--kem)" : "var(--sig)"}`}></span>
+                        </span>
+                      ) : <span class="faint">—</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">Sizes in bytes. Secret-key sizes are the serialized FIPS encodings; implementations may store seeds instead.</p>
+
+          <div class="param-cards">
+            {a.params.map((p) => (
+              <div class="pcard">
+                <div class="pcard-head">
+                  <span class="mono strong">{p.label}</span>
+                  <span class="pcard-level">Level {p.level}</span>
+                </div>
+                <div class="pcard-rows">
+                  <div><span>Public key</span><strong>{bytes(p.publicKey)}</strong></div>
+                  <div><span>Secret key</span><strong>{bytes(p.secretKey)}</strong></div>
+                  <div><span>{p.artifactLabel}</span><strong>{bytes(p.artifact)}</strong></div>
+                </div>
+                {p.note && <p class="pcard-note">{p.note}</p>}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section class="block">
+          <div class="block-head"><span>02</span><h2>How it works</h2></div>
+          <p>{a.basis}</p>
+          <p class="family">Family: <span class="mono">{a.family}</span> · Signing and key generation: <span class="mono">{a.speed}</span></p>
+        </section>
+
+        <section class="block">
+          <div class="block-head"><span>03</span><h2>Why use it</h2></div>
+          <ul class="checks">
+            {a.why.map((w) => <li><span class="chk">+</span>{w}</li>)}
+          </ul>
+        </section>
+
+        <section class="block">
+          <div class="block-head"><span>04</span><h2>Watch out</h2></div>
+          <ul class="warns">
+            {a.watch.map((w) => <li><span class="wrn">!</span>{w}</li>)}
+          </ul>
+        </section>
+
+        {code.length > 0 && (
+          <section class="block">
+            <div class="block-head"><span>05</span><h2>Try it</h2></div>
+            {code.map((c) => (
+              <div class="code-block">
+                <div class="code-head"><span>{c.lang}</span><span>{c.title}</span></div>
+                <pre><code>{c.code}</code></pre>
+              </div>
+            ))}
+          </section>
+        )}
+
+        <section class="block">
+          <div class="block-head"><span>06</span><h2>Where it lands</h2></div>
+          {usedBy.length ? (
+            <div class="used-grid">
+              {usedBy.map((d) => (
+                <a class="used" href={url(`/atlas/${d.slug}/`)}>
+                  <span class="used-name">{d.name}</span>
+                  <span class="used-status">{d.status}</span>
+                  <span class="used-arrow">→</span>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <p class="muted">No production domain on the atlas uses this yet. That is the point.</p>
+          )}
+        </section>
+      </div>
+
+      <aside class="sidebar">
+        <div class="side-card">
+          <p class="side-head">Specification</p>
+          <dl>
+            <div><dt>Standard</dt><dd>{a.standard}</dd></div>
+            <div><dt>Status</dt><dd>{a.statusLabel}</dd></div>
+            <div><dt>Published</dt><dd>{a.published}</dd></div>
+            <div><dt>Family</dt><dd>{a.family}</dd></div>
+            <div><dt>Speed</dt><dd>{a.speed}</dd></div>
+          </dl>
+          {a.sources.map((s) => <a class="source" href={s.href}>{s.label} ↗</a>)}
+        </div>
+
+        <div class="side-card">
+          <p class="side-head">Use cases</p>
+          <div class="pill-row">{a.useCases.map((u) => <span class="tag">{u}</span>)}</div>
+        </div>
+
+        <div class="side-cta">
+          <p>See it move, byte by byte.</p>
+          <a class="btn btn-kem" href={url("/lab/")}>Open the lab <span class="arrow">→</span></a>
+        </div>
+      </aside>
+    </div>
+
+    <nav class="wrap pager" aria-label="Previous and next algorithm">
+      {prev ? (
+        <a class="pager-link" href={url(`/algorithms/${prev.id}/`)}>
+          <span class="pager-dir">← Previous</span>
+          <span class="pager-name">{prev.name}</span>
+        </a>
+      ) : <span></span>}
+      {next ? (
+        <a class="pager-link right" href={url(`/algorithms/${next.id}/`)}>
+          <span class="pager-dir">Next →</span>
+          <span class="pager-name">{next.name}</span>
+        </a>
+      ) : <span></span>}
+    </nav>
+  </article>
+</Base>
+
+<style>
+  .algo-hero { padding: clamp(28px, 4vw, 48px) 0 0; border-bottom: 1px solid var(--line); }
+  .crumbs {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 26px;
+  }
+  .crumbs a { color: var(--muted); text-decoration: none; }
+  .crumbs a:hover { color: var(--text); }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1fr 250px;
+    gap: 40px;
+    align-items: start;
+    padding-bottom: 34px;
+  }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
+  .algo-hero h1 { font-size: clamp(40px, 5.6vw, 70px); margin: 0 0 6px; }
+  .aka { font-family: var(--mono); font-size: 10.5px; color: var(--faint); margin: 0 0 18px; letter-spacing: 0.02em; }
+  .algo-hero .lede { max-width: 64ch; margin: 0; }
+  .hero-stat {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg-soft);
+    padding: 16px;
+  }
+  .hs-label { display: block; font-family: var(--mono); font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+  .hs-value { display: block; font-family: var(--mono); font-size: 15px; color: var(--text); margin-top: 4px; }
+  .hs-sub { display: block; font-size: 10px; color: var(--muted); margin-bottom: 12px; }
+  .hs-rows { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .hs-rows div { display: flex; justify-content: space-between; gap: 1rem; }
+  .hs-rows span { font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.05em; }
+  .hs-rows strong { font-family: var(--mono); font-size: 10px; color: var(--text-soft); font-weight: 500; }
+  .body-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: clamp(28px, 5vw, 64px);
+    padding-top: clamp(32px, 4vw, 52px);
+    padding-bottom: clamp(40px, 6vw, 70px);
+    align-items: start;
+  }
+  .block { margin-bottom: 38px; }
+  .block-head { display: flex; align-items: baseline; gap: 0.7rem; margin-bottom: 12px; }
+  .block-head span { font-family: var(--mono); font-size: 9px; color: var(--kem); }
+  .block-head h2 {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin: 0;
+  }
+  .block p { font-size: 14px; line-height: 1.68; color: var(--text-soft); margin: 0 0 10px; max-width: 70ch; }
+  .family { font-size: 11.5px !important; color: var(--muted) !important; }
+  .mono { font-family: var(--mono); }
+  .strong { color: var(--text); font-size: 12px; }
+  .note-cell { display: block; font-size: 10px; color: var(--faint); margin-top: 2px; }
+  .bar-col { width: 130px; }
+  .minibar { display: block; height: 5px; background: var(--panel-3); border-radius: 3px; overflow: hidden; }
+  .minibar span { display: block; height: 100%; border-radius: 3px; opacity: 0.8; }
+  .table-note { font-size: 10.5px !important; color: var(--faint) !important; margin-top: 8px !important; }
+  .param-cards { display: none; }
+  .pcard {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    padding: 12px;
+  }
+  .pcard-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .pcard-level {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .pcard-rows { display: flex; flex-direction: column; gap: 5px; }
+  .pcard-rows div { display: flex; justify-content: space-between; gap: 1rem; }
+  .pcard-rows span { font-size: 10.5px; color: var(--muted); }
+  .pcard-rows strong {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--text-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .pcard-note { margin: 8px 0 0; font-size: 9.5px !important; color: var(--faint) !important; }
+  .checks, .warns { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  .checks li, .warns li { display: flex; gap: 10px; font-size: 13px; line-height: 1.6; color: var(--text-soft); }
+  .chk {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    display: grid;
+    place-items: center;
+    border: 1px solid color-mix(in oklab, var(--sym) 35%, transparent);
+    border-radius: 4px;
+    color: var(--sym);
+    font-family: var(--mono);
+    font-size: 10px;
+    margin-top: 2px;
+  }
+  .wrn {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    display: grid;
+    place-items: center;
+    border: 1px solid color-mix(in oklab, var(--sig) 35%, transparent);
+    border-radius: 4px;
+    color: var(--sig);
+    font-family: var(--mono);
+    font-size: 9px;
+    margin-top: 2px;
+  }
+  .code-block { margin-bottom: 14px; }
+  .code-block pre { white-space: pre-wrap; word-break: break-word; font-size: 11px; }
+  .used-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .used {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--panel);
+    color: inherit;
+    text-decoration: none;
+  }
+  .used:hover { text-decoration: none; border-color: var(--line-strong); background: var(--panel-2); }
+  .used-name { flex: 1; font-size: 12px; color: var(--text-soft); }
+  .used-status { font-family: var(--mono); font-size: 8px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+  .used-arrow { color: var(--faint); font-size: 11px; }
+  .sidebar { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 10px; }
+  .side-card { border: 1px solid var(--line); border-radius: 9px; background: var(--panel); padding: 14px; }
+  .side-head { font-family: var(--mono); font-size: 8px; letter-spacing: 0.11em; text-transform: uppercase; color: var(--faint); margin: 0 0 10px; }
+  .side-card dl { margin: 0 0 10px; display: flex; flex-direction: column; gap: 7px; }
+  .side-card dl div { display: flex; justify-content: space-between; gap: 0.8rem; }
+  .side-card dt { font-size: 10.5px; color: var(--faint); }
+  .side-card dd { margin: 0; font-size: 10.5px; color: var(--text-soft); text-align: right; }
+  .source { display: block; font-size: 10.5px; color: var(--link); padding-top: 8px; border-top: 1px solid var(--line); }
+  .side-cta { border: 1px solid var(--line); border-radius: 9px; background: var(--bg-soft); padding: 14px; }
+  .side-cta p { margin: 0 0 10px; font-size: 11.5px; color: var(--muted); }
+  .side-cta .btn { width: 100%; justify-content: space-between; font-size: 10.5px; padding: 0.65em 0.85em; }
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding-bottom: 60px;
+    border-top: 1px solid var(--line);
+    padding-top: 22px;
+  }
+  .pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--panel);
+    color: inherit;
+    text-decoration: none;
+  }
+  .pager-link:hover { text-decoration: none; border-color: var(--line-strong); background: var(--panel-2); }
+  .pager-link.right { text-align: right; }
+  .pager-dir { font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+  .pager-name { font-size: 14px; color: var(--text); }
+  @media (max-width: 900px) {
+    .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    .hero-stat { max-width: 300px; }
+    .body-grid { grid-template-columns: minmax(0, 1fr); }
+    .content { min-width: 0; }
+    .table-wrap { max-width: 100%; }
+    .sidebar { position: static; }
+    .used-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 700px) {
+    .table-wrap { display: none; }
+    .param-cards { display: flex; flex-direction: column; gap: 8px; }
+  }
+  @media (max-width: 560px) {
+    .pager { grid-template-columns: 1fr; }
+  }
+</style>

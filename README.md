@@ -1,0 +1,243 @@
+# Post-Quantum Atlas
+
+A visual field guide to post-quantum cryptography: the NIST standards, the protocols
+that carry them, and every place in the stack that has to change.
+
+**Live path:** `https://shubhamtatvamasi.com/<repo>/`
+
+Built with **Astro 5 + Svelte 5**. Static output, no runtime, no analytics, no external
+fonts. Deployed by **GitHub Actions** to **GitHub Pages**.
+
+---
+
+## What is in here
+
+| Route | What it does |
+| --- | --- |
+| `/` | The argument: two clocks, the map, the shelf, the deadline wall |
+| `/atlas/` | 32 domains across 9 layers, filterable, with a detail drawer |
+| `/atlas/<domain>/` | Full page per domain: what breaks, steps, verification command, caveats |
+| `/algorithms/` | Interactive size explorer and the NIST shelf |
+| `/algorithms/<id>/` | Parameters, sizes, trade-offs, code snippets, where it lands |
+| `/lab/` | Step-through ML-KEM handshake, ML-DSA signature and hybrid combiner |
+| `/planner/` | Mosca's inequality, prioritised domains and a saved checklist |
+| `/timeline/` | Standards, deployments and policy deadlines, 1994 → 2035 |
+| `/threat/` | Shor, Grover, harvest-now-decrypt-later, and the honest uncertainty |
+| `/sizes/` | Packet-budget calculator and the full size table |
+| `/glossary/` | 47 terms with search and group filters |
+| `/paths/` | Five curated reading routes |
+| `/review/` | Flashcards |
+| `/cheatsheet/` | Printable one-pager with sizes, dates, commands and vendor questions |
+
+Everything is static HTML. The interactive parts are small Svelte islands loaded only
+where they are used.
+
+---
+
+## Run it locally
+
+```bash
+npm install
+npm run dev          # http://localhost:4321/post-quantum/
+```
+
+The local base path defaults to `/post-quantum`. Override it when needed:
+
+```bash
+BASE_PATH=/ npm run dev
+```
+
+Production build:
+
+```bash
+npm run build        # runs astro check, then builds to dist/
+npm run preview
+```
+
+Node 22+ is recommended.
+
+---
+
+## Deployment
+
+The workflow is `.github/workflows/deploy.yml`. It runs on every push to `main`, builds
+the site, uploads `dist/` as a Pages artifact, and deploys it.
+
+### First-time setup
+
+1. Push this repository to GitHub.
+2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
+3. Push to `main` (or run the workflow manually).
+
+The base path is derived from the repository name in CI:
+
+```js
+GITHUB_REPOSITORY = "owner/post-quantum"  →  base = "/post-quantum"
+```
+
+So renaming the repository is enough — no config change. The special case
+`owner.github.io` is served at the domain root and is handled automatically.
+
+### Custom domain / subpath
+If the site is served at `https://shubhamtatvamasi.com/post-quantum/`, keep the
+repository name `post-quantum` and add the custom domain in **Settings → Pages**.
+GitHub Pages will serve the project at `/<repo>/` under that domain.
+
+If you instead serve it at the root of a domain, set an explicit base:
+
+```bash
+BASE_PATH=/ SITE_URL=https://example.com npm run build
+```
+
+Or commit it in `astro.config.mjs`:
+
+```js
+const base = process.env.BASE_PATH ?? "/";
+```
+
+### Environment variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `BASE_PATH` | repo name, or `/post-quantum` locally | URL prefix |
+| `SITE_URL` | `https://shubhamtatvamasi.com` | Canonical URLs and sitemap |
+| `GITHUB_REPOSITORY` | — | Set by Actions; used to infer the base path |
+
+### Renaming the project
+
+If you want a different name than **Post-Quantum Atlas**:
+
+1. `src/lib/site.ts` — `name`, `short`, `tagline`, `description`, `edition`.
+2. `src/components/Nav.astro` and `src/components/Footer.astro` — the brand text and mark.
+3. `public/favicon.svg`, `public/og.svg`, `public/og.png` — the mark and social card.
+4. `package.json` — the `name` field.
+5. `README.md` — the title.
+
+The URL prefix follows the repository name automatically. For local development with a
+different prefix:
+
+```bash
+BASE_PATH=/your-repo npm run dev
+```
+
+---
+
+## Editing content
+
+All facts live in typed data files, not in page markup. Change one file and every page,
+search result and flashcard updates.
+
+| File | Holds |
+| --- | --- |
+| `src/data/domains.ts` | 32 domains: status, urgency, threat, steps, verify command, standards |
+| `src/data/algorithms.ts` | Algorithms, parameter sets, byte sizes, trade-offs, sources |
+| `src/data/timeline.ts` | Dated standards, deployments and policy events |
+| `src/data/glossary.ts` | Terms and definitions |
+| `src/data/learn.ts` | Learning paths and review cards |
+| `src/lib/types.ts` | Layer and status taxonomy, domain interface |
+| `src/lib/site.ts` | Name, tagline, edition, navigation |
+
+### Updating a status
+
+Statuses are about **deployability**, not mathematics:
+
+- `deployed` — on by default in mainstream stacks
+- `available` — standards and shipping implementations exist, opt-in
+- `drafting` — standards work is open; expect wire-format changes
+- `gap` — no interoperable NIST-standard path yet
+- `watch` — research, non-NIST, or structurally hard
+
+When you change one, also update `statusNote` and the edition string in `src/lib/site.ts`.
+The counts on the home page and atlas are computed automatically.
+
+### Adding a domain
+
+1. Add an object to `src/data/domains.ts` matching the `Domain` interface.
+2. Pick an existing `layer` and `glyph` from `src/lib/icons.ts`.
+3. Add related slugs that already exist.
+4. The page, atlas card, search entry and planner references are generated automatically.
+
+### Adding an algorithm
+
+1. Add an object to `src/data/algorithms.ts`.
+2. Add code snippets for it in the `snippets` map in
+   `src/pages/algorithms/[id].astro` (optional).
+3. The detail page, shelf card, command palette entry and size chart update automatically.
+
+### Updating the review deck
+
+Add a `{ tag, q, a }` object to `reviewCards` in `src/data/learn.ts`. Keep each answer to
+2–4 sentences; the card is a prompt, not a chapter.
+
+---
+
+## Project structure
+
+```
+.github/workflows/deploy.yml   CI → GitHub Pages
+astro.config.mjs               base path inference, sitemap, alias
+public/                        favicon, OG image, robots, .nojekyll
+src/
+  components/                  Astro chrome + Svelte islands
+    EcosystemAtlas.svelte      filterable map + detail drawer
+    AlgorithmExplorer.svelte   size chart + algorithm cards
+    CryptoLab.svelte           step-through protocol walkthrough
+    Planner.svelte             Mosca inequality + checklist
+    TimelineExplorer.svelte    axis + filtered event list
+    PacketBudget.svelte        what fits in a datagram
+    Search.svelte              ⌘K command palette
+    GlossaryFilter.svelte      term search
+    Review.svelte              flashcards
+    HeroVisual.svelte          the two-futures hero
+  data/                        all editable content
+  layouts/Base.astro           head, nav, footer, theme, scroll progress
+  lib/                         site config, taxonomy, search index, icons
+  pages/                       routes
+  styles/global.css            design tokens, layout, print
+```
+
+---
+
+## Design notes
+
+- **Dark-first**, with a persisted light theme. The theme is applied before first paint
+  to avoid a flash.
+- **Colour is semantic**: cyan = key establishment, amber = signatures, green =
+  deployed/symmetric, violet = quantum threat, red = risk. The same colours are used in
+  every diagram.
+- **Type**: system sans for prose, a serif for display, system mono for data. No web font
+  requests.
+- **Motion** is limited to handshakes, packets and reveals, and is disabled under
+  `prefers-reduced-motion`.
+- **Accessibility**: skip link, focus-visible rings, ARIA labels on interactive islands,
+  keyboard navigation in the search palette, review cards and lab.
+- **No cookies, no tracking, no third-party scripts.**
+
+---
+
+## Verification before publishing
+
+```bash
+npm run build
+```
+
+Then spot-check the things that break most often:
+
+- [ ] `dist/404.html` exists (GitHub Pages needs it at the root)
+- [ ] `dist/sitemap-index.xml` exists and uses the right domain
+- [ ] `/<repo>/` loads with assets under `/<repo>/_astro/`
+- [ ] `openssl` / `ssh` commands in the atlas are still accurate
+- [ ] the edition string and "verified" date are current
+
+---
+
+## Sources
+
+The guide is built from primary sources: NIST FIPS 203/204/205, SP 800-208, NIST IR 8547
+and IR 8610, NSA CNSA 2.0, UK NCSC guidance, the EU NIS Cooperation Group roadmap, IETF
+RFCs and drafts (TLS ML-KEM, RFC 10042, RFC 9370, RFC 9980), GSMA PQTN material, and
+vendor documentation for OpenSSH, OpenSSL, cloud KMS, HSMs and network equipment.
+Deployment claims were checked in November 2026.
+
+This is an independent guide. It is not affiliated with NIST, NSA or any vendor, and it is
+not legal or compliance advice.

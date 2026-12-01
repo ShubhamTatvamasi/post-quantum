@@ -1,0 +1,59 @@
+---
+import Base from "@/layouts/Base.astro";
+import Review from "@/components/Review.svelte";
+import { reviewCards } from "@/data/learn";
+import { url } from "@/lib/site";
+---
+
+<Base
+  title="Review"
+  description="Flashcards for every chapter: post-quantum algorithms, protocols, deployment trade-offs and policy deadlines."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">Review · {reviewCards.length} cards</p>
+      <h1 class="display">Make it<br />stick.</h1>
+      <div class="hero-row">
+        <p class="lede">
+          Answer from memory before you reveal. The cards cover the decisions, not the
+          trivia: why a hybrid, when to use SLH-DSA, what breaks first, and which date
+          binds whom.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap review-wrap">
+    <Review client:load />
+  </section>
+
+  <section class="section-tight">
+    <div class="wrap">
+      <div class="next">
+        <p class="eyebrow">When you get one wrong</p>
+        <h2>Go back to the source, not the card.</h2>
+        <p>
+          Every card maps to a chapter or a domain page. If a card keeps coming back, read
+          the underlying page once; the card is a prompt, not an explanation.
+        </p>
+        <div class="links">
+          <a href={url("/algorithms/")}>The NIST shelf →</a>
+          <a href={url("/atlas/")}>The atlas →</a>
+          <a href={url("/cheatsheet/")}>The cheat sheet →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-hero { padding: clamp(40px, 6vw, 76px) 0 clamp(26px, 3vw, 38px); }
+  .page-hero h1 { font-size: clamp(44px, 6.4vw, 80px); margin: 0 0 24px; }
+  .hero-row .lede { max-width: 64ch; margin: 0; }
+  .review-wrap { padding-bottom: 10px; }
+  .next { padding-top: 32px; border-top: 1px solid var(--line); max-width: 62ch; }
+  .next h2 { font-family: var(--serif); font-size: clamp(24px, 3vw, 34px); font-weight: 400; margin: 0 0 8px; }
+  .next p:not(.eyebrow) { margin: 0 0 14px; font-size: 12.5px; line-height: 1.65; color: var(--muted); }
+  .links { display: flex; flex-wrap: wrap; gap: 16px; }
+  .links a { font-family: var(--mono); font-size: 10px; color: var(--link); }
+</style>

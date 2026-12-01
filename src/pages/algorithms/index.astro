@@ -1,0 +1,210 @@
+---
+import Base from "@/layouts/Base.astro";
+import AlgorithmExplorer from "@/components/AlgorithmExplorer.svelte";
+import { url } from "@/lib/site";
+
+const decision = [
+  {
+    q: "Do you need to establish a shared key?",
+    a: "ML-KEM",
+    why: "FIPS 203. ML-KEM-768 for general use, -1024 for CNSA 2.0 or level-5 policy. Wrap it in a hybrid with X25519 wherever the protocol allows.",
+    href: "/algorithms/ml-kem/",
+  },
+  {
+    q: "Do you need to sign something?",
+    a: "ML-DSA",
+    why: "FIPS 204. The default for certificates, code, tokens and documents. Use 65 for general use and 87 where policy demands level 5.",
+    href: "/algorithms/ml-dsa/",
+  },
+  {
+    q: "Is the signature long-lived, or must it survive a lattice break?",
+    a: "SLH-DSA",
+    why: "FIPS 205. Hashes only, no new assumptions. Huge signatures and slow signing, but ideal for roots, firmware and defense in depth.",
+    href: "/algorithms/slh-dsa/",
+  },
+  {
+    q: "Are bytes the binding constraint?",
+    a: "FN-DSA — later",
+    why: "FIPS 206 is not final. If you need compact signatures today, design for ML-DSA now and keep the option to migrate when FN-DSA lands.",
+    href: "/algorithms/fn-dsa/",
+  },
+  {
+    q: "Are you signing firmware with a managed HSM?",
+    a: "LMS / XMSS",
+    why: "SP 800-208. The most conservative option and explicitly approved by CNSA 2.0 — provided you can enforce one-time-key state.",
+    href: "/algorithms/lms-xmss/",
+  },
+  {
+    q: "Do you need algorithm diversity?",
+    a: "HQC — watch",
+    why: "Selected in 2025 as a code-based backup to ML-KEM. No final standard yet; track it, do not ship it as a primary.",
+    href: "/algorithms/hqc/",
+  },
+];
+---
+
+<Base
+  title="The NIST shelf"
+  description="ML-KEM, ML-DSA, SLH-DSA, FN-DSA and HQC compared: security levels, key and signature sizes, status and when to use each."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">The NIST shelf · updated December 2026</p>
+      <h1 class="display">Five standards.<br />One shelf.</h1>
+      <div class="hero-row">
+        <p class="lede">
+          Three are final and deployable now. One is a compact signature still in
+          development. One is a diversity hedge. Choosing between them is mostly a
+          question of what you are protecting and how many bytes you can afford.
+        </p>
+        <div class="shelf-stats">
+          <div><span class="n">3</span><span class="l">final FIPS</span></div>
+          <div><span class="n">1</span><span class="l">selected</span></div>
+          <div><span class="n">1</span><span class="l">in development</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <AlgorithmExplorer client:load />
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="split-head">
+        <div>
+          <p class="eyebrow">Choosing</p>
+          <h2 class="section-title">Start with the job,<br />not the algorithm.</h2>
+        </div>
+        <p class="lede">
+          Almost every use case resolves to ML-KEM or ML-DSA, wrapped in a hybrid.
+          The exceptions are long-lived roots, firmware and size-constrained protocols.
+        </p>
+      </div>
+
+      <div class="decision">
+        {decision.map((d, i) => (
+          <a class="dec" href={url(d.href)}>
+            <span class="dec-n">{String(i + 1).padStart(2, "0")}</span>
+            <span class="dec-q">{d.q}</span>
+            <span class="dec-a">{d.a}</span>
+            <span class="dec-why">{d.why}</span>
+            <span class="dec-arrow">→</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="wrap">
+      <div class="off-shelf">
+        <div>
+          <p class="eyebrow">Off the shelf</p>
+          <h2>What is not a NIST standard — and what to do about it.</h2>
+        </div>
+        <div class="off-grid">
+          <div class="off-item">
+            <span class="tag tag-risk">Not a substitute</span>
+            <h3>QKD and QRNG</h3>
+            <p>
+              Quantum key distribution solves key distribution with quantum hardware,
+              not authentication or general-purpose cryptography. NIST and NSA migration
+              guidance is built on PQC algorithms. QRNG is useful entropy, not a migration.
+            </p>
+          </div>
+          <div class="off-item">
+            <span class="tag tag-threat">In progress</span>
+            <h3>Additional signatures</h3>
+            <p>
+              Nine candidates (FAEST, HAWK, MAYO, MQOM, QR-UOV, SDitH, SNOVA, SQIsign, UOV)
+              advanced to a third round in 2026. They are a hedge against a weakness in
+              ML-DSA or SLH-DSA, not a reason to wait.
+            </p>
+          </div>
+          <div class="off-item">
+            <span class="tag tag-sig">Still in development</span>
+            <h3>FIPS 206 / FN-DSA</h3>
+            <p>
+              Falcon-derived compact signatures. NIST revised its plan for fixed-point
+              arithmetic in September 2026 and had not published a draft by November 2026.
+              Use ML-DSA today; keep FN-DSA for the size-constrained roadmap.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-hero { padding: clamp(40px, 6vw, 76px) 0 clamp(30px, 4vw, 46px); }
+  .page-hero h1 { font-size: clamp(42px, 6vw, 76px); margin: 0 0 24px; }
+  .hero-row { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: end; }
+  .hero-row .lede { margin: 0; max-width: 62ch; }
+  .shelf-stats { display: flex; gap: 22px; }
+  .shelf-stats div { display: flex; flex-direction: column; }
+  .shelf-stats .n { font-family: var(--mono); font-size: 26px; line-height: 1; color: var(--text); letter-spacing: -0.04em; }
+  .shelf-stats .l { font-family: var(--mono); font-size: 8px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--faint); margin-top: 3px; }
+  .split-head {
+    display: grid;
+    grid-template-columns: 1fr 0.85fr;
+    gap: clamp(24px, 5vw, 70px);
+    align-items: end;
+    margin-bottom: 28px;
+  }
+  .section-title {
+    font-family: var(--serif);
+    font-size: clamp(30px, 4vw, 46px);
+    font-weight: 400;
+    line-height: 1.07;
+    letter-spacing: -0.028em;
+    margin: 0;
+  }
+  .split-head .lede { font-size: 15px; margin: 0; }
+  .decision { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+  .dec {
+    display: grid;
+    grid-template-columns: 34px 1.1fr 0.75fr 1.6fr 20px;
+    gap: 16px;
+    align-items: baseline;
+    padding: 16px 6px;
+    border-bottom: 1px solid var(--line);
+    color: inherit;
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .dec:hover { background: var(--panel); text-decoration: none; }
+  .dec-n { font-family: var(--mono); font-size: 9px; color: var(--faint); }
+  .dec-q { font-size: 13px; color: var(--text-soft); line-height: 1.4; }
+  .dec-a { font-family: var(--mono); font-size: 12px; color: var(--kem); }
+  .dec-why { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .dec-arrow { color: var(--faint); font-size: 12px; text-align: right; }
+  .dec:hover .dec-arrow { color: var(--text); }
+  .off-shelf {
+    display: grid;
+    grid-template-columns: 0.75fr 1.25fr;
+    gap: clamp(24px, 5vw, 60px);
+    padding-top: 34px;
+    border-top: 1px solid var(--line);
+  }
+  .off-shelf h2 {
+    font-family: var(--serif);
+    font-size: clamp(24px, 2.8vw, 34px);
+    font-weight: 400;
+    line-height: 1.15;
+    margin: 0;
+  }
+  .off-grid { display: flex; flex-direction: column; gap: 16px; }
+  .off-item h3 { font-size: 14px; margin: 7px 0 4px; }
+  .off-item p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
+  @media (max-width: 900px) {
+    .hero-row, .split-head, .off-shelf { grid-template-columns: 1fr; gap: 18px; }
+    .dec { grid-template-columns: 24px 1fr 20px; gap: 8px; }
+    .dec-q { grid-column: 2; }
+    .dec-a { grid-column: 2; }
+    .dec-why { grid-column: 2; }
+    .dec-arrow { grid-column: 3; grid-row: 1; }
+  }
+</style>

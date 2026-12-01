@@ -1,0 +1,38 @@
+---
+import Base from "@/layouts/Base.astro";
+import { url } from "@/lib/site";
+---
+
+<Base title="Not found" description="That page is not in the atlas.">
+  <meta slot="head" name="robots" content="noindex" />
+  <section class="nf">
+    <div class="wrap">
+      <p class="eyebrow">404 · off the map</p>
+      <h1 class="display">This page<br />decrypted to<br />nothing.</h1>
+      <p class="lede">
+        The link is broken, the page moved, or it was never here. The atlas is a good place
+        to restart.
+      </p>
+      <div class="links">
+        <a class="btn btn-kem" href={url("/atlas/")}>Open the atlas <span class="arrow">→</span></a>
+        <a class="btn btn-ghost" href={url("/")}>Home</a>
+      </div>
+      <div class="suggest">
+        <a href={url("/algorithms/")}>The NIST shelf</a>
+        <a href={url("/threat/")}>The threat model</a>
+        <a href={url("/planner/")}>Migration planner</a>
+        <a href={url("/cheatsheet/")}>Cheat sheet</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf { padding: clamp(60px, 12vw, 140px) 0; }
+  h1 { font-size: clamp(44px, 7vw, 92px); margin: 0 0 24px; }
+  .lede { margin: 0 0 28px; max-width: 52ch; }
+  .links { display: flex; gap: 9px; flex-wrap: wrap; margin-bottom: 44px; }
+  .suggest { display: flex; flex-wrap: wrap; gap: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .suggest a { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+  .suggest a:hover { color: var(--text); }
+</style>

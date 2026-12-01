@@ -1,0 +1,120 @@
+---
+import Base from "@/layouts/Base.astro";
+import CryptoLab from "@/components/CryptoLab.svelte";
+import { url } from "@/lib/site";
+---
+
+<Base
+  title="The Lab"
+  description="Step through an ML-KEM handshake, an ML-DSA signature and a hybrid combiner. See what the adversary records, what each side holds, and why the security argument holds."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">The lab · interactive</p>
+      <h1 class="display">Watch a<br />post-quantum<br />handshake.</h1>
+      <div class="hero-row">
+        <p class="lede">
+          No hand-waving. Every step shows the bytes on the wire, what each side holds, and
+          what an adversary who recorded the whole exchange can and cannot do.
+        </p>
+        <div class="lab-meta">
+          <div><span class="k">KEM</span><span class="v">ML-KEM-768</span></div>
+          <div><span class="k">Signature</span><span class="v">ML-DSA-65</span></div>
+          <div><span class="k">Hybrid</span><span class="v">X25519 + ML-KEM</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap lab-wrap">
+    <h2 class="sr-only">Interactive handshake walkthrough</h2>
+    <CryptoLab client:load />
+  </section>
+
+  <section class="section-tight">
+    <div class="wrap">
+      <div class="explain">
+        <div>
+          <p class="eyebrow">What to notice</p>
+          <h2>The sizes are the migration.</h2>
+        </div>
+        <div class="explain-grid">
+          <div>
+            <span class="num">1,088 B</span>
+            <h3>One ciphertext</h3>
+            <p>ML-KEM-768 replaces a 32-byte X25519 share with a 1,088-byte ciphertext. That is still one packet — which is why HTTPS moved first.</p>
+          </div>
+          <div>
+            <span class="num">3,309 B</span>
+            <h3>One signature</h3>
+            <p>ML-DSA-65 is about 52× an Ed25519 signature. Certificate chains, DNSSEC and firmware must budget for that, not just swap an algorithm name.</p>
+          </div>
+          <div>
+            <span class="num">2 locks</span>
+            <h3>One session key</h3>
+            <p>A hybrid needs both secrets. Breaking X25519 or ML-KEM alone leaves the session key unknown. That is the entire argument, and it is enough.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <a class="cta-card" href={url("/algorithms/ml-kem/")}>
+          <span class="cta-k">Go deeper</span>
+          <span class="cta-t">ML-KEM parameters and code</span>
+          <span class="cta-a">→</span>
+        </a>
+        <a class="cta-card" href={url("/sizes/")}>
+          <span class="cta-k">Get practical</span>
+          <span class="cta-t">What fits in a packet</span>
+          <span class="cta-a">→</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-hero { padding: clamp(40px, 6vw, 76px) 0 clamp(26px, 3vw, 38px); }
+  .page-hero h1 { font-size: clamp(42px, 6vw, 76px); margin: 0 0 24px; }
+  .hero-row { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: end; }
+  .hero-row .lede { margin: 0; max-width: 62ch; }
+  .lab-meta { display: flex; flex-direction: column; gap: 4px; }
+  .lab-meta div { display: flex; gap: 0.6rem; justify-content: space-between; }
+  .lab-meta .k { font-family: var(--mono); font-size: 8px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--faint); }
+  .lab-meta .v { font-family: var(--mono); font-size: 9.5px; color: var(--text-soft); }
+  .lab-wrap { padding-bottom: 10px; }
+  .explain {
+    display: grid;
+    grid-template-columns: 0.7fr 1.3fr;
+    gap: clamp(24px, 5vw, 60px);
+    padding-top: 34px;
+    border-top: 1px solid var(--line);
+  }
+  .explain h2 { font-family: var(--serif); font-size: clamp(26px, 3vw, 38px); font-weight: 400; margin: 0; line-height: 1.1; }
+  .explain-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .explain-grid .num { font-family: var(--mono); font-size: 20px; color: var(--kem); letter-spacing: -0.03em; }
+  .explain-grid h3 { font-size: 13px; margin: 4px 0 5px; }
+  .explain-grid p { margin: 0; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
+  .cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 40px; }
+  .cta-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 17px 18px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--panel);
+    color: inherit;
+    text-decoration: none;
+  }
+  .cta-card:hover { text-decoration: none; border-color: var(--line-strong); background: var(--panel-2); }
+  .cta-k { font-family: var(--mono); font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+  .cta-t { font-size: 14px; color: var(--text); }
+  .cta-a { position: absolute; right: 17px; top: 17px; color: var(--faint); }
+  @media (max-width: 900px) {
+    .hero-row, .explain { grid-template-columns: 1fr; gap: 18px; }
+    .explain-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) { .cta-row { grid-template-columns: 1fr; } }
+</style>

@@ -1,0 +1,345 @@
+---
+import Base from "@/layouts/Base.astro";
+import { url } from "@/lib/site";
+---
+
+<Base
+  title="The threat"
+  description="What Shor and Grover actually break, why harvest-now-decrypt-later makes confidentiality urgent, and why signatures follow a different clock."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">The threat · first principles</p>
+      <h1 class="display">The maths has<br />a date on it.</h1>
+      <div class="hero-row">
+        <p class="lede">
+          Two quantum algorithms change the economics of cryptography. Neither is a
+          mystery, and neither requires a working quantum computer to start costing you
+          money. This is the model the rest of the atlas is built on.
+        </p>
+        <div class="hero-side">
+          <p class="hs-k">The short version</p>
+          <p>
+            Shor breaks every public-key system you use. Grover halves symmetric key
+            strength, which is survivable. The asymmetry is the whole story.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap article-grid">
+    <article class="prose">
+      <h2 id="shor">01 · Shor, and what it actually breaks</h2>
+      <p>
+        Shor's algorithm solves integer factorisation and discrete logarithms in polynomial
+        time on a sufficiently large, fault-tolerant quantum computer. That is not a
+        speed-up; it is a different complexity class. Every widely deployed public-key
+        system rests on one of those two problems:
+      </p>
+
+      <div class="primitive-grid">
+        <div class="prim">
+          <span class="p-tag">Broken</span>
+          <h3>RSA</h3>
+          <p>Factoring a product of two large primes. Used in certificates, signatures, key transport and almost every legacy system.</p>
+          <span class="p-use">TLS · S/MIME · code signing · SSH legacy</span>
+        </div>
+        <div class="prim">
+          <span class="p-tag">Broken</span>
+          <h3>Diffie-Hellman</h3>
+          <p>Finite-field and elliptic-curve discrete logarithms. The basis of nearly every key exchange on the internet.</p>
+          <span class="p-use">TLS · SSH · IPsec · Signal pre-2023</span>
+        </div>
+        <div class="prim">
+          <span class="p-tag">Broken</span>
+          <h3>ECDSA / EdDSA</h3>
+          <p>Elliptic-curve signatures. Fast and compact, which is exactly why they spread into constrained systems.</p>
+          <span class="p-use">Passkeys · certificates · firmware · wallets</span>
+        </div>
+        <div class="prim prim-safe">
+          <span class="p-tag safe">Survives</span>
+          <h3>AES-256</h3>
+          <p>Grover gives a quadratic speed-up, so AES-256 behaves like 128-bit security. Still infeasible; no migration required.</p>
+          <span class="p-use">Bulk encryption everywhere</span>
+        </div>
+        <div class="prim prim-safe">
+          <span class="p-tag safe">Survives</span>
+          <h3>SHA-384 / SHA-512</h3>
+          <p>Hash preimage resistance is only quadratically weakened. 384-bit and 512-bit outputs remain comfortable.</p>
+          <span class="p-use">Integrity · KDFs · signatures</span>
+        </div>
+        <div class="prim prim-safe">
+          <span class="p-tag safe">Survives</span>
+          <h3>Hash-based signatures</h3>
+          <p>SLH-DSA and LMS/XMSS rest only on hash security. No new hardness assumption, no lattice risk.</p>
+          <span class="p-use">Firmware · long-lived roots</span>
+        </div>
+      </div>
+
+      <div class="note note-kem">
+        <span class="n-icon">i</span>
+        <div>
+          <strong>The useful simplification:</strong> you do not need to replace symmetric
+          cryptography. You need to replace public-key cryptography. That is a much smaller
+          surface — and a much larger program, because public keys are in every trust
+          decision.
+        </div>
+      </div>
+
+      <h2 id="hndl">02 · Harvest now, decrypt later</h2>
+      <p>
+        The awkward part of quantum risk is that it is retroactive. An adversary does not
+        need a quantum computer today to profit from one tomorrow. They can record
+        ciphertext now and decrypt it when the machine exists. This is usually called
+        <strong>harvest now, decrypt later</strong> (HNDL) or <strong>store now, decrypt
+        later</strong>.
+      </p>
+
+      <div class="hndl" aria-label="Harvest now, decrypt later diagram">
+        <div class="h-step">
+          <span class="h-k">Today</span>
+          <span class="h-icon">⇄</span>
+          <strong>A normal session</strong>
+          <p>Client and server negotiate X25519. The data is encrypted with AES. Nothing looks wrong.</p>
+        </div>
+        <div class="h-arrow">record →</div>
+        <div class="h-step h-mid">
+          <span class="h-k">Meanwhile</span>
+          <span class="h-icon">▣</span>
+          <strong>The adversary archives</strong>
+          <p>The handshake and ciphertext are copied. Storage is cheap; the archive grows quietly.</p>
+        </div>
+        <div class="h-arrow">wait →</div>
+        <div class="h-step h-end">
+          <span class="h-k">Q-day</span>
+          <span class="h-icon">✕</span>
+          <strong>The archive opens</strong>
+          <p>X25519 falls. Every recorded session decrypts at once, including the ones you have forgotten.</p>
+        </div>
+      </div>
+
+      <p>
+        This is why confidentiality migration is urgent even though no CRQC is publicly
+        known. The exposure is not “the day the quantum computer arrives”; it is “the day
+        you sent the data over a classical key exchange”. For a 30-year medical record,
+        that day has already passed.
+      </p>
+
+      <h2 id="mosca">03 · Mosca's inequality</h2>
+      <p>
+        The planning model is deliberately simple. Let <strong>X</strong> be how long the
+        data must stay confidential, <strong>Y</strong> how long migration will take, and
+        <strong>Z</strong> the time until a cryptographically relevant quantum computer.
+        If <strong>X + Y &gt; Z</strong>, you are already exposed.
+      </p>
+      <div class="formula-big">
+        <span class="fb-item"><b>X</b><span>shelf life</span></span>
+        <span class="fb-op">+</span>
+        <span class="fb-item"><b>Y</b><span>migration</span></span>
+        <span class="fb-op">&gt;</span>
+        <span class="fb-item"><b>Z</b><span>time to Q-day</span></span>
+        <span class="fb-verdict">→ start now</span>
+      </div>
+      <p>
+        The model is useful precisely because Z is unknowable. It moves the argument onto
+        the numbers you control: shorten the data lifetime, shorten the migration, or
+        document the risk. <a href={url("/planner/")}>Run it with your own numbers →</a>
+      </p>
+
+      <h2 id="signatures">04 · Signatures are a different clock</h2>
+      <p>
+        Confidentiality breaks retroactively. Signatures break forward: from Q-day onward,
+        an adversary can forge a signature that verifies against a classical public key.
+        That sounds less urgent, and for session cookies it is. For trust anchors it is not.
+      </p>
+      <div class="two-col">
+        <div class="mini-card">
+          <span class="mc-tag tag-kem">Key exchange</span>
+          <h3>Already recorded</h3>
+          <p>
+            The damage happens in the past. Every classical handshake is a candidate for
+            future decryption. Fix it by changing the handshake; no data re-encryption is
+            needed for future sessions.
+          </p>
+        </div>
+        <div class="mini-card">
+          <span class="mc-tag tag-sig">Signatures</span>
+          <h3>Forgeable in the future</h3>
+          <p>
+            The attack is online and after Q-day, but it applies to any key still trusted.
+            A root CA, firmware key or code-signing key issued today may be trusted for a
+            decade. Replace the roots before you need them.
+          </p>
+        </div>
+      </div>
+      <p>
+        There is also a hybrid risk that people miss: a signature is only as strong as the
+        weakest link in its chain. A post-quantum leaf certificate signed by a classical
+        intermediate is still a classical trust decision. Migration is end-to-end or it is
+        cosmetic.
+      </p>
+
+      <h2 id="uncertainty">05 · The honest uncertainty</h2>
+      <p>
+        No one has demonstrated a cryptographically relevant quantum computer. The public
+        engineering roadmaps are ambitious but not there: IBM's 2026 systems are in the
+        hundred-qubit range, with a target of roughly 200 logical qubits by 2029; Google
+        demonstrated below-threshold error correction on its Willow chip in 2024. Those are
+        genuine milestones. They are also a long way from factoring a 2048-bit modulus.
+      </p>
+      <p>
+        The correct posture is not to predict a date. It is to be robust to both
+        possibilities: <strong>hybrid cryptography</strong> protects you if the break
+        arrives early, and <strong>crypto-agility</strong> protects you if it arrives late
+        or if one of the new algorithms falls. Both are cheap relative to being wrong.
+      </p>
+
+      <h2 id="qkd">06 · What QKD does not solve</h2>
+      <p>
+        Quantum key distribution is often marketed as the answer. It is a real technology,
+        but it solves key distribution with dedicated quantum hardware, subject to distance
+        and trust-node limits. It does not authenticate users, sign software, protect data
+        at rest, or migrate your certificate chain. NIST and NSA migration guidance is
+        built on post-quantum algorithms, not QKD. Treat QKD as a niche link technology,
+        not a migration strategy.
+      </p>
+
+      <h2 id="questions">07 · The four questions</h2>
+      <div class="q-list">
+        <div class="q"><span>01</span><p><strong>What must stay secret, and for how long?</strong> That sets X. Be specific: session tokens and 30-year archives are not the same problem.</p></div>
+        <div class="q"><span>02</span><p><strong>Where does that data travel and rest?</strong> Every hop and every copy. A PQ TLS edge with a classical origin is a classical system with extra steps.</p></div>
+        <div class="q"><span>03</span><p><strong>What trust do you issue that outlives you?</strong> Roots, firmware keys, code-signing keys, identity anchors. These are the signature priority.</p></div>
+        <div class="q"><span>04</span><p><strong>How fast can you actually change an algorithm?</strong> That sets Y — and it is usually longer than the slide says.</p></div>
+      </div>
+    </article>
+
+    <aside class="toc">
+      <p class="toc-head">On this page</p>
+      <a href="#shor">Shor and what breaks</a>
+      <a href="#hndl">Harvest now, decrypt later</a>
+      <a href="#mosca">Mosca's inequality</a>
+      <a href="#signatures">Signatures, a different clock</a>
+      <a href="#uncertainty">The honest uncertainty</a>
+      <a href="#qkd">What QKD does not solve</a>
+      <a href="#questions">The four questions</a>
+      <div class="toc-cta">
+        <p>Put your numbers into the model.</p>
+        <a href={url("/planner/")}>Open the planner →</a>
+      </div>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .page-hero { padding: clamp(40px, 6vw, 76px) 0 clamp(20px, 3vw, 30px); }
+  .page-hero h1 { font-size: clamp(44px, 6.4vw, 80px); margin: 0 0 24px; }
+  .hero-row { display: grid; grid-template-columns: 1fr 300px; gap: 40px; align-items: end; }
+  .hero-row .lede { margin: 0; }
+  .hero-side { border-left: 1px solid var(--line-strong); padding-left: 16px; }
+  .hs-k { font-family: var(--mono); font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); margin: 0 0 5px; }
+  .hero-side p:last-child { margin: 0; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
+  .article-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 210px;
+    gap: clamp(28px, 5vw, 70px);
+    padding-top: 30px;
+    padding-bottom: 60px;
+    align-items: start;
+  }
+  .prose { max-width: 72ch; }
+  .prose h2 {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-weight: 500;
+    margin: 3rem 0 1rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--line);
+  }
+  .prose h2:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .prose p { font-size: 15px; line-height: 1.72; color: var(--text-soft); }
+  .prose a { color: var(--link); }
+  .prose strong { color: var(--text); }
+  .primitive-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 18px 0 22px; }
+  .prim { border: 1px solid var(--line); border-left: 2px solid var(--risk); border-radius: 7px; background: var(--panel); padding: 13px; }
+  .prim-safe { border-left-color: var(--sym); }
+  .p-tag { font-family: var(--mono); font-size: 7.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--risk); }
+  .p-tag.safe { color: var(--sym); }
+  .prim h3 { font-family: var(--mono); font-size: 13px; margin: 4px 0 4px; font-weight: 500; }
+  .prim p { font-size: 11px !important; line-height: 1.55 !important; color: var(--muted) !important; margin: 0 0 7px !important; }
+  .p-use { font-family: var(--mono); font-size: 8px; color: var(--faint); letter-spacing: 0.02em; }
+  .note { margin: 20px 0; }
+  .hndl {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    gap: 8px;
+    align-items: stretch;
+    margin: 22px 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg-soft);
+  }
+  .h-step { display: flex; flex-direction: column; gap: 3px; }
+  .h-k { font-family: var(--mono); font-size: 8px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--faint); }
+  .h-icon { font-size: 18px; line-height: 1; color: var(--kem); margin: 3px 0; }
+  .h-step strong { font-size: 12px; color: var(--text); }
+  .h-step p { font-size: 10.5px !important; line-height: 1.5 !important; color: var(--muted) !important; margin: 0 !important; }
+  .h-mid .h-icon { color: var(--sig); }
+  .h-end .h-icon { color: var(--risk); }
+  .h-arrow { align-self: center; font-family: var(--mono); font-size: 8px; color: var(--faint); white-space: nowrap; }
+  .formula-big {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 18px;
+    margin: 20px 0;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--bg-soft);
+    font-family: var(--mono);
+  }
+  .fb-item { display: inline-flex; align-items: baseline; gap: 6px; }
+  .fb-item b { font-size: 20px; color: var(--kem); font-weight: 400; }
+  .fb-item span { font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.05em; }
+  .fb-op { color: var(--faint); font-size: 14px; }
+  .fb-verdict { margin-left: auto; font-size: 9px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--risk); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 18px 0 22px; }
+  .mini-card { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 14px; }
+  .mc-tag { font-size: 8px !important; }
+  .mini-card h3 { font-size: 14px; margin: 8px 0 5px; }
+  .mini-card p { font-size: 11.5px !important; line-height: 1.6 !important; color: var(--muted) !important; margin: 0 !important; }
+  .q-list { display: flex; flex-direction: column; gap: 0; border-top: 1px solid var(--line); }
+  .q { display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .q > span { font-family: var(--mono); font-size: 9px; color: var(--kem); padding-top: 3px; }
+  .q p { margin: 0; font-size: 12.5px !important; line-height: 1.6 !important; }
+  .toc { position: sticky; top: 88px; }
+  .toc-head { font-family: var(--mono); font-size: 8px; letter-spacing: 0.11em; text-transform: uppercase; color: var(--faint); margin: 0 0 10px; }
+  .toc a {
+    display: block;
+    padding: 5px 0;
+    font-size: 11px;
+    color: var(--muted);
+    text-decoration: none;
+    border-left: 1px solid var(--line);
+    padding-left: 10px;
+  }
+  .toc a:hover { color: var(--text); border-left-color: var(--kem); }
+  .toc-cta { margin-top: 18px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .toc-cta p { margin: 0 0 6px; font-size: 10.5px; color: var(--faint); line-height: 1.5; }
+  .toc-cta a { border: 0; padding: 0; color: var(--link); font-family: var(--mono); font-size: 9.5px; }
+  @media (max-width: 900px) {
+    .hero-row, .article-grid { grid-template-columns: 1fr; gap: 20px; }
+    .hero-side { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 14px; }
+    .toc { display: none; }
+    .hndl { grid-template-columns: 1fr; }
+    .h-arrow { transform: rotate(90deg); margin: 2px 0; }
+  }
+  @media (max-width: 560px) {
+    .primitive-grid, .two-col { grid-template-columns: 1fr; }
+  }
+</style>

@@ -1,0 +1,298 @@
+---
+import { nav, learn, url, site } from "@/lib/site";
+
+const path = Astro.url.pathname;
+const isActive = (href: string) => {
+  const full = url(href);
+  return path === full || (href !== "/" && path.startsWith(full));
+};
+const learnActive = learn.some((l) => isActive(l.href));
+---
+
+<header class="nav" id="site-nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href={url("/")} aria-label={`${site.name} edition ${site.edition} — home`}>
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="2.5" y="2.5" width="27" height="27" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+        <path d="M11 11l10 10M21 11L11 21" stroke="currentColor" stroke-width="1" opacity=".28"></path>
+        <circle cx="11" cy="11" r="2.1" fill="currentColor"></circle>
+        <circle cx="21" cy="11" r="2.1" fill="currentColor"></circle>
+        <circle cx="11" cy="21" r="2.1" fill="currentColor"></circle>
+        <circle cx="21" cy="21" r="2.1" fill="var(--sig)"></circle>
+      </svg>
+      <span class="brand-text">
+        <span class="brand-name">Post-Quantum Atlas</span>
+        <span class="brand-sub" aria-hidden="true">edition {site.edition}</span>
+      </span>
+    </a>
+
+    <nav class="nav-links" aria-label="Primary">
+      {nav.map((item) => (
+        <a href={url(item.href)} class:list={["nav-link", { active: isActive(item.href) }]} aria-current={isActive(item.href) ? "page" : undefined}>
+          {item.label}
+        </a>
+      ))}
+      <details class="learn-menu">
+        <summary class:list={["nav-link", "learn-summary", { active: learnActive }]}>
+          Learn
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3"></path></svg>
+        </summary>
+        <div class="learn-panel">
+          {learn.map((item) => (
+            <a href={url(item.href)}>
+              <strong>{item.label}</strong>
+              <span>{item.note}</span>
+            </a>
+          ))}
+        </div>
+      </details>
+    </nav>
+
+    <div class="nav-tools">
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle colour theme" title="Toggle theme">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"></path>
+        </svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <path d="M20 14.5A8.5 8.5 0 019.5 4 8.5 8.5 0 1020 14.5z"></path>
+        </svg>
+      </button>
+      <button class="search-trigger" id="search-trigger" type="button" aria-label="Search ⌘K — open the command palette">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16 16l5 5"></path></svg>
+        <span class="search-label">Search</span>
+        <kbd aria-hidden="true">⌘K</kbd>
+      </button>
+      <details class="mobile-menu">
+        <summary class="icon-btn" aria-label="Open menu">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+        </summary>
+        <div class="mobile-panel">
+          {nav.map((item) => <a href={url(item.href)}>{item.label}</a>)}
+          <div class="mobile-sep">Learn</div>
+          {learn.map((item) => <a href={url(item.href)}>{item.label}</a>)}
+        </div>
+      </details>
+    </div>
+  </div>
+  <div class="scroll-line" id="scroll-line"></div>
+</header>
+
+<style>
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 80;
+    background: color-mix(in oklab, var(--bg) 82%, transparent);
+    backdrop-filter: blur(14px) saturate(1.4);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    gap: 1.6rem;
+    height: 64px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--text);
+    flex: none;
+    text-decoration: none;
+  }
+  .brand:hover { text-decoration: none; }
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    color: var(--kem);
+    flex: none;
+  }
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.05;
+  }
+  .brand-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .brand-sub {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-top: 3px;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: 0.6rem;
+  }
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.45rem 0.62rem;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.15s, background 0.15s;
+  }
+  .nav-link:hover {
+    color: var(--text);
+    background: var(--panel-2);
+    text-decoration: none;
+  }
+  .nav-link.active {
+    color: var(--text);
+    background: var(--panel-2);
+  }
+  .learn-menu { position: relative; }
+  .learn-summary {
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+  }
+  .learn-summary::-webkit-details-marker { display: none; }
+  .learn-panel {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    width: 250px;
+    padding: 6px;
+    background: var(--panel);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+  }
+  .learn-panel a {
+    display: block;
+    padding: 0.55rem 0.65rem;
+    border-radius: 6px;
+    color: var(--text-soft);
+    text-decoration: none;
+  }
+  .learn-panel a:hover { background: var(--panel-2); text-decoration: none; }
+  .learn-panel strong {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .learn-panel span {
+    display: block;
+    font-size: 11px;
+    color: var(--faint);
+    margin-top: 1px;
+  }
+  .nav-tools {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+  }
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .icon-btn:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+    background: var(--panel-2);
+  }
+  .i-moon { display: none; }
+  :global([data-theme="light"]) .i-sun { display: none; }
+  :global([data-theme="light"]) .i-moon { display: block; }
+  .search-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 32px;
+    padding: 0 0.45rem 0 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--panel);
+    color: var(--faint);
+    font-size: 11.5px;
+    font-family: var(--mono);
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .search-trigger:hover {
+    border-color: var(--line-strong);
+    color: var(--text-soft);
+  }
+  .search-trigger kbd {
+    padding: 1px 4px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    font-size: 9.5px;
+    color: var(--faint);
+    background: var(--panel-2);
+  }
+  .mobile-menu { display: none; position: relative; }
+  .mobile-menu summary { list-style: none; cursor: pointer; }
+  .mobile-menu summary::-webkit-details-marker { display: none; }
+  .mobile-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    width: 230px;
+    padding: 8px;
+    background: var(--panel);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+  }
+  .mobile-panel a {
+    display: block;
+    padding: 0.55rem 0.65rem;
+    border-radius: 6px;
+    color: var(--text-soft);
+    font-family: var(--mono);
+    font-size: 12px;
+    text-decoration: none;
+  }
+  .mobile-panel a:hover { background: var(--panel-2); text-decoration: none; }
+  .mobile-sep {
+    padding: 0.55rem 0.65rem 0.2rem;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .scroll-line {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    height: 1.5px;
+    width: 100%;
+    background: linear-gradient(90deg, var(--kem), var(--sig));
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    opacity: 0.85;
+  }
+  @media (max-width: 920px) {
+    .nav-links { display: none; }
+    .mobile-menu { display: block; }
+    .search-label { display: none; }
+  }
+  @media (max-width: 480px) {
+    .brand-sub { display: none; }
+    .search-trigger kbd { display: none; }
+  }
+</style>

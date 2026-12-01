@@ -1,0 +1,139 @@
+---
+import Base from "@/layouts/Base.astro";
+import Planner from "@/components/Planner.svelte";
+import { url } from "@/lib/site";
+---
+
+<Base
+  title="Migration planner"
+  description="Use Mosca's inequality to decide when your data is exposed, then get a prioritised post-quantum migration order and a program checklist."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">The planner · Mosca's inequality</p>
+      <h1 class="display">How late<br />are you?</h1>
+      <div class="hero-row">
+        <p class="lede">
+          The question is not “when will quantum computers arrive?”. It is “how long must
+          this data stay secret, and how long will it take me to move?”. If those two
+          numbers add up to more than the time you have, the work is already overdue.
+        </p>
+        <div class="formula-card">
+          <span class="fc-line"><b>X</b> shelf life</span>
+          <span class="fc-op">+</span>
+          <span class="fc-line"><b>Y</b> migration</span>
+          <span class="fc-op">&gt;</span>
+          <span class="fc-line"><b>Z</b> time to Q-day</span>
+          <span class="fc-note">→ exposed</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap planner-wrap">
+    <Planner client:load />
+  </section>
+
+  <section class="section-tight">
+    <div class="wrap">
+      <div class="notes">
+        <div class="note-block">
+          <p class="kicker">Why the estimate matters less than the habit</p>
+          <p>
+            No one knows Z. That is precisely why the model is useful: it forces the
+            conversation onto the two numbers you <em>can</em> control. Shorten the data
+            lifetime, shorten the migration, or accept a documented risk. “We will know
+            more later” is not a third option.
+          </p>
+        </div>
+        <div class="note-block">
+          <p class="kicker">Signatures break the model slightly</p>
+          <p>
+            Mosca is a confidentiality model. For signatures, replace “shelf life” with
+            “how long must this verification key be trusted?”. A 20-year root is exposed
+            even if every session it protects lasts a minute.
+          </p>
+        </div>
+        <div class="note-block">
+          <p class="kicker">The estimate is not a prediction</p>
+          <p>
+            A cryptographically relevant quantum computer is a research and engineering
+            problem with no public date. Plans should be robust to being wrong in both
+            directions: hybrid cryptography is the hedge against an early break, and
+            crypto-agility is the hedge against a late one.
+          </p>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <a class="cta-card" href={url("/atlas/backups/")}>
+          <span class="cta-k">Priority zero</span>
+          <span class="cta-t">The backup archive problem</span>
+          <span class="cta-a">→</span>
+        </a>
+        <a class="cta-card" href={url("/timeline/")}>
+          <span class="cta-k">The external clock</span>
+          <span class="cta-t">Regulatory deadlines</span>
+          <span class="cta-a">→</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-hero { padding: clamp(40px, 6vw, 76px) 0 clamp(26px, 3vw, 38px); }
+  .page-hero h1 { font-size: clamp(44px, 6.4vw, 80px); margin: 0 0 24px; }
+  .hero-row { display: grid; grid-template-columns: 1fr 300px; gap: 40px; align-items: end; }
+  .hero-row .lede { margin: 0; max-width: 62ch; }
+  .formula-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg-soft);
+    padding: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--muted);
+  }
+  .fc-line { display: inline-flex; align-items: center; gap: 5px; }
+  .fc-line b { color: var(--kem); font-weight: 500; font-size: 12px; }
+  .fc-op { color: var(--faint); }
+  .fc-note { width: 100%; margin-top: 4px; color: var(--risk); font-size: 8.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .planner-wrap { padding-bottom: 10px; }
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    padding-top: 34px;
+    border-top: 1px solid var(--line);
+  }
+  .kicker { font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); margin: 0 0 7px; }
+  .note-block p:not(.kicker) { margin: 0; font-size: 12px; line-height: 1.65; color: var(--muted); }
+  .note-block em { color: var(--text-soft); font-style: normal; }
+  .cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 40px; }
+  .cta-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 17px 18px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--panel);
+    color: inherit;
+    text-decoration: none;
+  }
+  .cta-card:hover { text-decoration: none; border-color: var(--line-strong); background: var(--panel-2); }
+  .cta-k { font-family: var(--mono); font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+  .cta-t { font-size: 14px; color: var(--text); }
+  .cta-a { position: absolute; right: 17px; top: 17px; color: var(--faint); }
+  @media (max-width: 900px) {
+    .hero-row { grid-template-columns: 1fr; gap: 20px; }
+    .notes { grid-template-columns: 1fr; gap: 18px; }
+  }
+  @media (max-width: 560px) { .cta-row { grid-template-columns: 1fr; } }
+</style>

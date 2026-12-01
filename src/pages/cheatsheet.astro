@@ -1,0 +1,271 @@
+---
+import Base from "@/layouts/Base.astro";
+import { algorithms, baselines } from "@/data/algorithms";
+import { url } from "@/lib/site";
+
+const pick = (id: string, label: string) => {
+  const a = algorithms.find((x) => x.id === id)!;
+  const p = a.params.find((x) => x.label === label)!;
+  return {
+    name: label,
+    family: a.name,
+    level: p.level,
+    pub: p.publicKey,
+    sec: p.secretKey,
+    art: p.artifact,
+    artLabel: p.artifactLabel,
+  };
+};
+
+const sizeRows = [
+  pick("ml-kem", "ML-KEM-768"),
+  pick("ml-kem", "ML-KEM-1024"),
+  pick("ml-dsa", "ML-DSA-65"),
+  pick("ml-dsa", "ML-DSA-87"),
+  pick("slh-dsa", "SLH-DSA-128s"),
+  pick("fn-dsa", "FN-DSA-512"),
+  pick("hqc", "HQC-128"),
+];
+
+const dates = [
+  ["1 Jan 2027", "CNSA 2.0 required for new NSS acquisitions"],
+  ["2027", "HQC final expected; FIPS 206 still pending"],
+  ["2028", "UK discovery and migration plan complete"],
+  ["31 Dec 2030", "NIST deprecates RSA/ECC; CNSA networking & firmware signing exclusive; EU high-risk complete"],
+  ["31 Dec 2031", "CNSA 2.0 mandated across NSS; UK high-priority complete"],
+  ["31 Dec 2033", "CNSA browsers/OS exclusive; EU medium-risk complete"],
+  ["2035", "NIST removes legacy algorithms; US/UK/EU full migration target"],
+];
+
+const commands = [
+  ["TLS key exchange", "openssl s_client -connect host:443 -groups X25519MLKEM768 -tls1_3 </dev/null 2>/dev/null | grep -i 'Negotiated TLS1.3 group'"],
+  ["SSH key exchange", "ssh -Q kex | grep -E 'mlkem|sntrup'"],
+  ["SSH live session", "ssh -vvv host 2>&1 | grep -i 'kex: algorithm'"],
+  ["Certificate algorithms", "openssl x509 -in cert.pem -text -noout | grep -E 'Signature Algorithm|Public Key Algorithm'"],
+  ["KMS key spec", "aws kms describe-key --key-id <id> --query 'KeyMetadata.KeySpec'"],
+  ["Disk cipher", "cryptsetup luksDump /dev/nvme0n1p3 | grep -E 'Cipher|Key'"],
+  ["Database TLS", "psql \"host=db sslmode=verify-full\" -c \"select ssl, version, cipher from pg_stat_ssl;\""],
+  ["TPM algorithms", "tpm2_getcap algorithms | grep -Ei 'mlkem|mldsa'"],
+];
+
+const vendor = [
+  "Which algorithm and parameter set, exactly?",
+  "Is it on by default, or does it need a flag?",
+  "Which protocol messages carry it — and is the other leg also PQ?",
+  "Is the implementation FIPS 140-3 validated, and at what level?",
+  "How is the key wrapped at rest, and where does the KEK live?",
+  "Can it verify both classical and PQ signatures during rollout?",
+  "What is the key and certificate size limit, and does the verifier support it?",
+  "How do you rotate, revoke and recover keys?",
+  "What happens if the PQ algorithm is broken — is it a hybrid?",
+  "Can you produce a CBOM or an inventory export?",
+];
+
+const firstFive = [
+  ["Inventory", "Find every algorithm, key and certificate. Start with the CBOM, not the procurement."],
+  ["Fix transport", "TLS, SSH, VPN and messaging. Verify the origin, not just the edge."],
+  ["Re-wrap keys", "KMS, storage, backups and escrow. The KEK is the weak point, not AES."],
+  ["Build roots", "PQ private CA, dual-sign certificates and artifacts."],
+  ["Retire", "Remove classical algorithms and prove it with a scan."],
+];
+---
+
+<Base
+  title="Cheat sheet"
+  description="Post-quantum sizes, deadlines, verification commands, vendor questions and the first five actions — on one printable page."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <div class="top">
+        <div>
+          <p class="eyebrow">Reference · one page</p>
+          <h1 class="display">The cheat sheet.</h1>
+          <p class="lede">
+            The numbers, dates and commands worth keeping. Print it, pin it, or paste the
+            commands into your terminal.
+          </p>
+        </div>
+        <button class="btn btn-ghost print-btn" onclick="window.print()">Print / PDF</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap sheet">
+    <div class="sheet-grid">
+      <div class="card wide">
+        <p class="c-head">The one-line model</p>
+        <div class="formula">
+          <span><b>X</b> shelf life</span><span class="op">+</span><span><b>Y</b> migration</span><span class="op">&gt;</span><span><b>Z</b> time to Q-day</span><span class="verdict">→ exposed</span>
+        </div>
+        <p class="c-note">
+          Confidentiality: apply to data lifetime. Signatures: apply to how long the verification key must be trusted.
+          <a href={url("/planner/")}>Run it →</a>
+        </p>
+      </div>
+
+      <div class="card">
+        <p class="c-head">Choose the tool</p>
+        <dl class="choose">
+          <div><dt>Establish a key</dt><dd>ML-KEM-768 / -1024</dd></div>
+          <div><dt>Sign anything</dt><dd>ML-DSA-65 / -87</dd></div>
+          <div><dt>Long-lived root</dt><dd>SLH-DSA or ML-DSA</dd></div>
+          <div><dt>Firmware / boot</dt><dd>LMS / XMSS (SP 800-208)</dd></div>
+          <div><dt>Bytes are critical</dt><dd>FN-DSA when final</dd></div>
+          <div><dt>Diversity</dt><dd>HQC when final</dd></div>
+          <div><dt>Bulk data</dt><dd>AES-256 (unchanged)</dd></div>
+          <div><dt>Integrity</dt><dd>SHA-384 / SHA-512</dd></div>
+        </dl>
+      </div>
+
+      <div class="card">
+        <p class="c-head">Sizes in bytes</p>
+        <table class="mini">
+          <thead><tr><th>Set</th><th class="num">Pub</th><th class="num">Sec</th><th class="num">Artifact</th></tr></thead>
+          <tbody>
+            {sizeRows.map((r) => (
+              <tr>
+                <td>{r.name}</td>
+                <td class="num">{r.pub?.toLocaleString() ?? "—"}</td>
+                <td class="num">{r.sec?.toLocaleString() ?? "—"}</td>
+                <td class="num">{r.art?.toLocaleString() ?? "—"}</td>
+              </tr>
+            ))}
+            {baselines.map((b) => (
+              <tr class="base">
+                <td>{b.label}</td>
+                <td class="num">{b.publicKey.toLocaleString()}</td>
+                <td class="num">{b.secretKey.toLocaleString()}</td>
+                <td class="num">{b.artifact.toLocaleString()}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="c-note">Artifact = ciphertext for KEMs, signature for signatures.</p>
+      </div>
+
+      <div class="card">
+        <p class="c-head">The dates</p>
+        <dl class="dates">
+          {dates.map(([d, t]) => (
+            <div><dt>{d}</dt><dd>{t}</dd></div>
+          ))}
+        </dl>
+      </div>
+
+      <div class="card wide">
+        <p class="c-head">Verification commands</p>
+        <div class="cmd-list">
+          {commands.map(([label, cmd]) => (
+            <div class="cmd">
+              <span class="cmd-label">{label}</span>
+              <pre><code>{cmd}</code></pre>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="c-head">Ten vendor questions</p>
+        <ol class="vendor">
+          {vendor.map((v) => <li>{v}</li>)}
+        </ol>
+      </div>
+
+      <div class="card">
+        <p class="c-head">First five actions</p>
+        <ol class="actions-list">
+          {firstFive.map(([t, b], i) => (
+            <li>
+              <span class="a-n">{String(i + 1).padStart(2, "0")}</span>
+              <span class="a-body"><strong>{t}</strong>{b}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <p>
+        Sources: NIST FIPS 203/204/205, SP 800-208, IR 8547, NSA CNSA 2.0, UK NCSC,
+        EU NIS Cooperation Group, IETF. Sizes are the FIPS serialized encodings.
+        Verified December 2026.
+      </p>
+      <a href={url("/atlas/")}>Back to the atlas →</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-hero { padding: clamp(40px, 6vw, 72px) 0 28px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+  .page-hero h1 { font-size: clamp(42px, 6vw, 72px); margin: 0 0 14px; }
+  .page-hero .lede { margin: 0; max-width: 60ch; }
+  .print-btn { flex: none; }
+  .sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card { padding: 16px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+  .card.wide { grid-column: 1 / -1; }
+  .c-head {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin: 0 0 10px;
+  }
+  .formula {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-soft);
+  }
+  .formula b { color: var(--kem); font-size: 14px; font-weight: 400; }
+  .formula .op { color: var(--faint); }
+  .formula .verdict { margin-left: auto; color: var(--risk); font-size: 8.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .c-note { margin: 10px 0 0; font-size: 10px; color: var(--faint); line-height: 1.5; }
+  .c-note a { color: var(--link); }
+  .choose { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+  .choose div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px dashed color-mix(in oklab, var(--line) 65%, transparent); padding-bottom: 5px; }
+  .choose div:last-child { border-bottom: 0; }
+  .choose dt { font-size: 10.5px; color: var(--muted); }
+  .choose dd { margin: 0; font-family: var(--mono); font-size: 9.5px; color: var(--text-soft); text-align: right; }
+  .mini { font-size: 10px; }
+  .mini th { padding: 5px 6px; font-size: 8px; }
+  .mini td { padding: 4px 6px; font-size: 9.5px; }
+  .mini .base td { color: var(--faint); }
+  .dates { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+  .dates div { display: grid; grid-template-columns: 78px 1fr; gap: 8px; padding-bottom: 5px; border-bottom: 1px dashed color-mix(in oklab, var(--line) 65%, transparent); }
+  .dates div:last-child { border-bottom: 0; }
+  .dates dt { font-family: var(--mono); font-size: 9px; color: var(--sig); }
+  .dates dd { margin: 0; font-size: 10px; color: var(--muted); line-height: 1.4; }
+  .cmd-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+  .cmd-label { display: block; font-family: var(--mono); font-size: 8.5px; color: var(--faint); letter-spacing: 0.05em; margin-bottom: 3px; }
+  .cmd pre { padding: 8px 9px; font-size: 9px; white-space: pre-wrap; word-break: break-word; }
+  .vendor { margin: 0; padding-left: 1.15rem; }
+  .vendor li { font-size: 10.5px; line-height: 1.5; color: var(--text-soft); margin-bottom: 5px; }
+  .vendor li::marker { color: var(--faint); font-family: var(--mono); font-size: 8px; }
+  .actions-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .actions-list li { display: flex; gap: 9px; }
+  .a-n { font-family: var(--mono); font-size: 8.5px; color: var(--kem); padding-top: 2px; }
+  .a-body { font-size: 10.5px; line-height: 1.5; color: var(--muted); }
+  .a-body strong { display: block; font-size: 11px; color: var(--text-soft); font-weight: 600; margin-bottom: 1px; }
+  .footer-note {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    align-items: baseline;
+    flex-wrap: wrap;
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .footer-note p { margin: 0; font-size: 9.5px; color: var(--faint); max-width: 90ch; line-height: 1.5; }
+  .footer-note a { font-family: var(--mono); font-size: 9.5px; color: var(--link); white-space: nowrap; }
+  @media (max-width: 760px) {
+    .sheet-grid { grid-template-columns: 1fr; }
+    .card.wide { grid-column: auto; }
+    .cmd-list { grid-template-columns: 1fr; }
+  }
+</style>

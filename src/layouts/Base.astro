@@ -1,0 +1,107 @@
+---
+import "@/styles/global.css";
+import Nav from "@/components/Nav.astro";
+import Footer from "@/components/Footer.astro";
+import Search from "@/components/Search.svelte";
+import { site, url } from "@/lib/site";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const {
+  title,
+  description = site.description,
+} = Astro.props;
+
+const pageTitle = title ? `${title} · ${site.name}` : `${site.name} — ${site.tagline}`;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? "https://shubhamtatvamasi.com").href;
+const ogImage = new URL(url("/og.png"), Astro.site ?? "https://shubhamtatvamasi.com").href;
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#06080c" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <link rel="icon" type="image/svg+xml" href={url("/favicon.svg")} />
+
+    <script is:inline>
+      (() => {
+        try {
+          const stored = localStorage.getItem("pq-theme");
+          if (stored === "light" || stored === "dark") {
+            document.documentElement.dataset.theme = stored;
+          }
+        } catch (_) {}
+      })();
+    </script>
+
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Nav />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+    <Search client:idle />
+
+    <script is:inline>
+      (() => {
+        const btn = document.getElementById("theme-toggle");
+        if (btn) {
+          btn.addEventListener("click", () => {
+            const next =
+              document.documentElement.dataset.theme === "light" ? "dark" : "light";
+            document.documentElement.dataset.theme = next;
+            try {
+              localStorage.setItem("pq-theme", next);
+            } catch (_) {}
+          });
+        }
+
+        const line = document.getElementById("scroll-line");
+        let raf = 0;
+        const update = () => {
+          raf = 0;
+          const h = document.documentElement;
+          const max = h.scrollHeight - h.clientHeight;
+          const p = max > 0 ? Math.min(1, h.scrollTop / max) : 0;
+          if (line) line.style.transform = `scaleX(${p})`;
+        };
+        addEventListener(
+          "scroll",
+          () => {
+            if (!raf) raf = requestAnimationFrame(update);
+          },
+          { passive: true },
+        );
+        update();
+      })();
+    </script>
+
+    <slot name="scripts" />
+  </body>
+</html>

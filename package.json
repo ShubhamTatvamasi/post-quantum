@@ -1,0 +1,27 @@
+{
+  "name": "post-quantum-atlas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.6",
+    "@astrojs/svelte": "^7.1.0",
+    "astro": "^5.13.0",
+    "svelte": "^5.38.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "lightningcss": "^1.33.0",
+    "typescript": "^5.9.2"
+  }
+}

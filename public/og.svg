@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="g1" cx="78%" cy="18%" r="60%">
+      <stop offset="0%" stop-color="#2dd4ee" stop-opacity=".18"/>
+      <stop offset="100%" stop-color="#2dd4ee" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="12%" cy="8%" r="55%">
+      <stop offset="0%" stop-color="#f6b73c" stop-opacity=".12"/>
+      <stop offset="100%" stop-color="#f6b73c" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#97a8be" stroke-opacity=".07" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="#06080c"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <rect width="1200" height="630" fill="url(#g1)"/>
+  <rect width="1200" height="630" fill="url(#g2)"/>
+
+  <g transform="translate(80 84)">
+    <rect x="0.5" y="0.5" width="33" height="33" rx="9" fill="none" stroke="#2dd4ee" stroke-width="1.4"/>
+    <path d="M11 11l13 13M24 11L11 24" stroke="#2dd4ee" stroke-width="1" opacity=".28"/>
+    <circle cx="11" cy="11" r="2.6" fill="#2dd4ee"/>
+    <circle cx="24" cy="11" r="2.6" fill="#2dd4ee"/>
+    <circle cx="11" cy="24" r="2.6" fill="#2dd4ee"/>
+    <circle cx="24" cy="24" r="2.6" fill="#f6b73c"/>
+    <text x="56" y="16" font-family="ui-monospace, Menlo, monospace" font-size="15" letter-spacing="2.4" fill="#8f9db1">POST-QUANTUM ATLAS</text>
+    <text x="56" y="34" font-family="ui-monospace, Menlo, monospace" font-size="10" letter-spacing="2" fill="#64718a">EDITION 2026.12</text>
+  </g>
+
+  <text x="80" y="300" font-family="Georgia, 'Times New Roman', serif" font-size="92" letter-spacing="-3" fill="#e9eff7">Every lock.</text>
+  <text x="80" y="392" font-family="Georgia, 'Times New Roman', serif" font-size="92" letter-spacing="-3" fill="#e9eff7">Every layer.</text>
+  <text x="80" y="484" font-family="Georgia, 'Times New Roman', serif" font-size="92" letter-spacing="-3" fill="#f6b73c">Every deadline.</text>
+
+  <text x="80" y="548" font-family="ui-monospace, Menlo, monospace" font-size="17" letter-spacing="0.3" fill="#8f9db1">32 domains · 5 standards · one migration</text>
+
+  <g transform="translate(880 330)">
+    <circle cx="0" cy="0" r="76" fill="none" stroke="#2dd4ee" stroke-opacity=".22" stroke-width="1"/>
+    <circle cx="0" cy="0" r="52" fill="none" stroke="#2dd4ee" stroke-opacity=".35" stroke-width="1"/>
+    <circle cx="0" cy="0" r="28" fill="none" stroke="#2dd4ee" stroke-opacity=".6" stroke-width="1"/>
+    <circle cx="0" cy="0" r="5" fill="#2dd4ee"/>
+    <circle cx="52" cy="0" r="4" fill="#f6b73c"/>
+    <circle cx="-36" cy="38" r="4" fill="#a78bfa"/>
+    <circle cx="-36" cy="-38" r="4" fill="#4ade80"/>
+  </g>
+</svg>

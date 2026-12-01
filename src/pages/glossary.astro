@@ -1,0 +1,76 @@
+---
+import Base from "@/layouts/Base.astro";
+import GlossaryFilter from "@/components/GlossaryFilter.svelte";
+import { glossary } from "@/data/glossary";
+---
+
+<Base
+  title="Glossary"
+  description="Post-quantum terms in plain language: CRQC, HNDL, ML-KEM, ML-DSA, hybrid, implicit rejection, CNSA 2.0 and more."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">Reference · {glossary.length} terms</p>
+      <h1 class="display">The words<br />matter.</h1>
+      <div class="hero-row">
+        <p class="lede">
+          Post-quantum has a vocabulary problem: “hybrid” means three different things,
+          “encryption” is often used for key exchange, and “quantum-safe” is a marketing
+          claim. These are the definitions used across the atlas.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap glossary-wrap">
+    <h2 class="sr-only">Glossary terms</h2>
+    <GlossaryFilter client:load />
+  </section>
+
+  <section class="section-tight">
+    <div class="wrap">
+      <div class="also">
+        <div>
+          <p class="eyebrow">Three distinctions worth keeping</p>
+          <h2>Not the same thing.</h2>
+        </div>
+        <div class="also-grid">
+          <div>
+            <h3>PQC vs QKD</h3>
+            <p>PQC is classical software and hardware built on quantum-resistant maths. QKD is quantum hardware for distributing keys. They solve different problems; only one is a migration strategy.</p>
+          </div>
+          <div>
+            <h3>Hybrid vs composite</h3>
+            <p>A hybrid combines two schemes at the protocol level. A composite combines them inside one key or signature. Both are useful; they are not interchangeable.</p>
+          </div>
+          <div>
+            <h3>Encryption vs key establishment</h3>
+            <p>A KEM does not encrypt your data. It establishes a shared key, which a symmetric cipher uses. Most “post-quantum encryption” products are really key establishment plus AES.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-hero { padding: clamp(40px, 6vw, 76px) 0 clamp(26px, 3vw, 38px); }
+  .page-hero h1 { font-size: clamp(44px, 6.4vw, 80px); margin: 0 0 24px; }
+  .hero-row .lede { max-width: 66ch; margin: 0; }
+  .glossary-wrap { padding-bottom: 10px; }
+  .also {
+    display: grid;
+    grid-template-columns: 0.7fr 1.3fr;
+    gap: clamp(24px, 5vw, 60px);
+    padding-top: 34px;
+    border-top: 1px solid var(--line);
+  }
+  .also h2 { font-family: var(--serif); font-size: clamp(26px, 3vw, 38px); font-weight: 400; margin: 0; }
+  .also-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .also-grid h3 { font-size: 12px; margin: 0 0 5px; }
+  .also-grid p { margin: 0; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
+  @media (max-width: 860px) {
+    .also { grid-template-columns: 1fr; }
+    .also-grid { grid-template-columns: 1fr; }
+  }
+</style>

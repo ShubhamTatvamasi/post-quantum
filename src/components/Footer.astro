@@ -1,0 +1,143 @@
+---
+import { site, url, nav, learn } from "@/lib/site";
+import { counts } from "@/data/domains";
+---
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <div class="foot-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32">
+            <rect x="2.5" y="2.5" width="27" height="27" rx="8" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+            <path d="M11 11l10 10M21 11L11 21" stroke="currentColor" stroke-width="1" opacity=".28"></path>
+            <circle cx="11" cy="11" r="2.1" fill="currentColor"></circle>
+            <circle cx="21" cy="11" r="2.1" fill="currentColor"></circle>
+            <circle cx="11" cy="21" r="2.1" fill="currentColor"></circle>
+            <circle cx="21" cy="21" r="2.1" fill="var(--sig)"></circle>
+          </svg>
+        </div>
+        <p class="foot-title">{site.name}</p>
+        <p class="foot-blurb">
+          A visual field guide to migrating the world's cryptography. {counts.total} domains,
+          five standards, one deadline.
+        </p>
+        <div class="foot-status">
+          <span class="dot dot-live" style="color: var(--sym)"></span>
+          <span>Verified {site.updated}</span>
+        </div>
+      </div>
+
+      <div class="foot-col">
+        <p class="foot-head">Explore</p>
+        {nav.map((n) => <a href={url(n.href)}>{n.label}</a>)}
+      </div>
+      <div class="foot-col">
+        <p class="foot-head">Learn</p>
+        {learn.map((n) => <a href={url(n.href)}>{n.label}</a>)}
+      </div>
+      <div class="foot-col">
+        <p class="foot-head">Primary sources</p>
+        <a href="https://csrc.nist.gov/projects/post-quantum-cryptography">NIST PQC project</a>
+        <a href="https://csrc.nist.gov/pubs/ir/8547/final">NIST IR 8547</a>
+        <a href="https://www.nsa.gov/resources/cnsa-suite/">CNSA 2.0</a>
+        <a href="https://www.ncsc.gov.uk/guidance/pqc-migration-timelines">UK NCSC timelines</a>
+        <a href="https://digital-strategy.ec.europa.eu/en/policies/post-quantum-cryptography">EU roadmap</a>
+      </div>
+    </div>
+
+    <div class="foot-bottom">
+      <p>
+        Independent field guide. Not affiliated with NIST, NSA or any vendor.
+        Not legal or compliance advice.
+      </p>
+      <p class="mono">
+        Astro + Svelte · built and deployed by GitHub Actions · edition {site.edition}
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    border-top: 1px solid var(--line);
+    background: var(--bg-soft);
+    padding: clamp(40px, 6vw, 70px) 0 28px;
+    margin-top: 40px;
+  }
+  .foot-top {
+    display: grid;
+    grid-template-columns: 2.2fr 1fr 1fr 1.3fr;
+    gap: 2.5rem;
+  }
+  .foot-mark {
+    width: 34px;
+    height: 34px;
+    color: var(--kem);
+    margin-bottom: 0.8rem;
+  }
+  .foot-title {
+    font-family: var(--serif);
+    font-size: 22px;
+    margin: 0 0 0.35rem;
+    letter-spacing: -0.02em;
+  }
+  .foot-blurb {
+    color: var(--muted);
+    font-size: 13px;
+    max-width: 34ch;
+    line-height: 1.55;
+  }
+  .foot-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    color: var(--faint);
+    margin-top: 0.3rem;
+  }
+  .foot-head {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin: 0 0 0.8rem;
+  }
+  .foot-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.42rem;
+  }
+  .foot-col a {
+    color: var(--muted);
+    font-size: 13px;
+    text-decoration: none;
+  }
+  .foot-col a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+  .foot-bottom {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-top: 3rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
+  }
+  .foot-bottom p {
+    margin: 0;
+    font-size: 11px;
+    color: var(--faint);
+    max-width: 60ch;
+  }
+  @media (max-width: 860px) {
+    .foot-top { grid-template-columns: 1fr 1fr; }
+    .foot-brand { grid-column: 1 / -1; }
+  }
+  @media (max-width: 480px) {
+    .foot-top { grid-template-columns: 1fr; gap: 1.6rem; }
+  }
+</style>

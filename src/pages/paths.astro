@@ -1,0 +1,132 @@
+---
+import Base from "@/layouts/Base.astro";
+import { paths } from "@/data/learn";
+import { url } from "@/lib/site";
+---
+
+<Base
+  title="Learning paths"
+  description="Curated routes through the atlas for executives, engineers, builders, cryptographers and compliance teams."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">Paths · {paths.length} routes</p>
+      <h1 class="display">Pick a route.<br />Skip the rest.</h1>
+      <div class="hero-row">
+        <p class="lede">
+          The atlas is a reference, not a novel. These are curated orders through it,
+          each with a time estimate and a specific job to be done. Start where you are.
+        </p>
+        <nav class="jump" aria-label="Jump to a path">
+          {paths.map((p) => <a href={`#${p.id}`}>{p.title}</a>)}
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="paths">
+      {paths.map((p, i) => (
+        <article class="path" id={p.id}>
+          <header class="path-head">
+            <span class="path-n">{String(i + 1).padStart(2, "0")}</span>
+            <div class="path-title">
+              <h2>{p.title}</h2>
+              <p class="audience">{p.audience}</p>
+            </div>
+            <span class="time">{p.time}</span>
+          </header>
+          <p class="blurb">{p.blurb}</p>
+          <ol class="stops">
+            {p.stops.map((s, j) => (
+              <li>
+                <a href={url(s.href)}>
+                  <span class="stop-n">{String(j + 1).padStart(2, "0")}</span>
+                  <span class="stop-body">
+                    <span class="stop-label">{s.label}</span>
+                    <span class="stop-note">{s.note}</span>
+                  </span>
+                  <span class="stop-arrow" aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="wrap">
+      <div class="foot-note">
+        <p>
+          Every path is self-contained but links back into the atlas. If you only have
+          ten minutes, read <a href={url("/cheatsheet/")}>the cheat sheet</a> and run the
+          three verification commands on your own systems.
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-hero { padding: clamp(40px, 6vw, 76px) 0 clamp(26px, 3vw, 38px); }
+  .page-hero h1 { font-size: clamp(44px, 6.4vw, 80px); margin: 0 0 24px; }
+  .hero-row { display: grid; grid-template-columns: 1fr 240px; gap: 40px; align-items: end; }
+  .hero-row .lede { margin: 0; max-width: 62ch; }
+  .jump { display: flex; flex-direction: column; gap: 2px; border-left: 1px solid var(--line); padding-left: 14px; }
+  .jump a {
+    display: flex;
+    align-items: center;
+    min-height: 26px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .jump a:hover { color: var(--text); }
+  .paths { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .path {
+    display: flex;
+    flex-direction: column;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+  }
+  .path:first-child { grid-column: 1 / -1; }
+  .path-head { display: flex; align-items: flex-start; gap: 12px; }
+  .path-n { font-family: var(--mono); font-size: 9px; color: var(--kem); padding-top: 4px; }
+  .path-title { flex: 1; }
+  .path-title h2 { font-family: var(--serif); font-size: clamp(22px, 2.6vw, 30px); font-weight: 400; margin: 0; letter-spacing: -0.02em; line-height: 1.1; }
+  .audience { margin: 3px 0 0; font-size: 11px; color: var(--faint); }
+  .time { font-family: var(--mono); font-size: 9px; color: var(--faint); white-space: nowrap; padding-top: 4px; }
+  .blurb { margin: 12px 0 16px; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+  .stops { list-style: none; padding: 0; margin: auto 0 0; border-top: 1px solid var(--line); }
+  .stops li { border-bottom: 1px solid var(--line); }
+  .stops li:last-child { border-bottom: 0; }
+  .stops a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    text-decoration: none;
+    color: inherit;
+  }
+  .stops a:hover { text-decoration: none; }
+  .stops a:hover .stop-label { color: var(--link); }
+  .stop-n { font-family: var(--mono); font-size: 8.5px; color: var(--faint); width: 18px; flex: none; }
+  .stop-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .stop-label { font-size: 12px; color: var(--text-soft); line-height: 1.35; }
+  .stop-note { font-size: 10px; color: var(--faint); line-height: 1.4; }
+  .stop-arrow { color: var(--faint); font-size: 11px; }
+  .stops a:hover .stop-arrow { color: var(--text); }
+  .foot-note { border-top: 1px solid var(--line); padding-top: 18px; }
+  .foot-note p { margin: 0; font-size: 12px; color: var(--faint); max-width: 70ch; line-height: 1.6; }
+  .foot-note a { color: var(--link); }
+  @media (max-width: 860px) {
+    .hero-row, .paths { grid-template-columns: 1fr; gap: 18px; }
+    .jump { border-left: 0; padding-left: 0; flex-direction: row; flex-wrap: wrap; gap: 10px; }
+    .path:first-child { grid-column: auto; }
+  }
+</style>
