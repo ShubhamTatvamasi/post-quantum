@@ -117,18 +117,10 @@ const ogImage = new URL(url("/og.png"), Astro.site ?? "https://shubhamtatvamasi.
 
     <script is:inline>
       (() => {
-        const toggle = document.getElementById("theme-toggle");
-        const menu = document.getElementById("theme-menu");
         const choices = [...document.querySelectorAll("[data-theme-choice]")];
-        if (toggle) {
-          const labels = { system: "system", light: "light", dark: "dark" };
+        if (choices.length) {
           const updateThemeUi = () => {
             const mode = window.__pqTheme?.mode || "system";
-            toggle.setAttribute(
-              "aria-label",
-              `Theme: ${labels[mode]}. ${menu?.open ? "Close" : "Open"} theme menu.`,
-            );
-            toggle.setAttribute("title", `Theme: ${labels[mode]}`);
             for (const choice of choices) {
               const active = choice.dataset.themeChoice === mode;
               choice.classList.toggle("is-active", active);
@@ -136,34 +128,14 @@ const ogImage = new URL(url("/og.png"), Astro.site ?? "https://shubhamtatvamasi.
             }
           };
           updateThemeUi();
-          menu?.addEventListener("toggle", updateThemeUi);
 
           for (const choice of choices) {
             choice.addEventListener("click", () => {
               const next = choice.dataset.themeChoice;
               if (next) window.__pqTheme?.set(next);
               updateThemeUi();
-              if (menu) menu.open = false;
-              toggle.focus();
             });
           }
-
-          document.addEventListener("click", (event) => {
-            if (
-              menu?.open &&
-              event.target instanceof Node &&
-              !menu.contains(event.target)
-            ) {
-              menu.open = false;
-            }
-          });
-
-          document.addEventListener("keydown", (event) => {
-            if (event.key === "Escape" && menu?.open) {
-              menu.open = false;
-              toggle.focus();
-            }
-          });
         }
 
         const line = document.getElementById("scroll-line");

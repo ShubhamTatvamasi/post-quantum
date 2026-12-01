@@ -62,11 +62,17 @@
   }
 
   $effect(() => {
-    const btn = document.getElementById("search-trigger");
-    if (!btn) return;
-    const handler = () => show();
-    btn.addEventListener("click", handler);
-    return () => btn.removeEventListener("click", handler);
+    const triggers = [...document.querySelectorAll("[data-open-search]")];
+    if (!triggers.length) return;
+    const handler = () => {
+      document
+        .querySelectorAll("details[open]")
+        .forEach((details) => details.removeAttribute("open"));
+      show();
+    };
+    triggers.forEach((trigger) => trigger.addEventListener("click", handler));
+    return () =>
+      triggers.forEach((trigger) => trigger.removeEventListener("click", handler));
   });
 
   $effect(() => {

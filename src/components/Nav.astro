@@ -49,32 +49,24 @@ const learnActive = learn.some((l) => isActive(l.href));
     </nav>
 
     <div class="nav-tools">
-      <details class="theme-menu" id="theme-menu">
-        <summary class="icon-btn" id="theme-toggle" aria-label="Theme: system. Open theme menu." title="Theme: system">
-          <svg class="i-system" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <div class="theme-switch" id="theme-switch" role="group" aria-label="Colour theme">
+        <button class="theme-btn" type="button" data-theme-choice="system" aria-pressed="true" aria-label="System theme" title="System theme">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path>
           </svg>
-          <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        </button>
+        <button class="theme-btn" type="button" data-theme-choice="light" aria-pressed="false" aria-label="Light theme" title="Light theme">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"></path>
           </svg>
-          <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        </button>
+        <button class="theme-btn" type="button" data-theme-choice="dark" aria-pressed="false" aria-label="Dark theme" title="Dark theme">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
             <path d="M20 14.5A8.5 8.5 0 019.5 4 8.5 8.5 0 1020 14.5z"></path>
           </svg>
-        </summary>
-        <div class="theme-panel" role="group" aria-label="Colour theme">
-          <button type="button" data-theme-choice="system" aria-pressed="true">
-            <span>System</span><span class="theme-check" aria-hidden="true">✓</span>
-          </button>
-          <button type="button" data-theme-choice="light" aria-pressed="false">
-            <span>Light</span><span class="theme-check" aria-hidden="true">✓</span>
-          </button>
-          <button type="button" data-theme-choice="dark" aria-pressed="false">
-            <span>Dark</span><span class="theme-check" aria-hidden="true">✓</span>
-          </button>
-          <p class="theme-note">System follows your OS.</p>
-        </div>
-      </details>
-      <button class="search-trigger" id="search-trigger" type="button" aria-label="Search ⌘K — open the command palette">
+        </button>
+      </div>
+      <button class="search-trigger" id="search-trigger" type="button" data-open-search aria-label="Search ⌘K — open the command palette">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16 16l5 5"></path></svg>
         <span class="search-label">Search</span>
         <kbd aria-hidden="true">⌘K</kbd>
@@ -84,6 +76,10 @@ const learnActive = learn.some((l) => isActive(l.href));
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
         </summary>
         <div class="mobile-panel">
+          <button class="mobile-search" type="button" data-open-search>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16 16l5 5"></path></svg>
+            Search
+          </button>
           {nav.map((item) => <a href={url(item.href)}>{item.label}</a>)}
           <div class="mobile-sep">Learn</div>
           {learn.map((item) => <a href={url(item.href)}>{item.label}</a>)}
@@ -226,83 +222,45 @@ const learnActive = learn.some((l) => isActive(l.href));
     color: var(--muted);
     transition: color 0.15s, border-color 0.15s, background 0.15s;
   }
-  .theme-menu {
-    position: relative;
-    flex: none;
-  }
-  .theme-menu > summary {
-    list-style: none;
-    cursor: pointer;
-    padding: 0;
-    user-select: none;
-  }
-  .theme-menu > summary::-webkit-details-marker {
-    display: none;
-  }
-  .theme-menu[open] > summary {
-    color: var(--text);
-    border-color: var(--line-strong);
-    background: var(--panel-2);
-  }
-  .theme-panel {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 10px);
-    width: 184px;
-    padding: 6px;
-    background: var(--panel);
-    border: 1px solid var(--line-strong);
-    border-radius: 9px;
-    box-shadow: var(--shadow);
-    z-index: 5;
-  }
-  .theme-panel button {
+  .theme-switch {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    padding: 8px 9px;
+    gap: 1px;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--bg-soft);
+    flex: none;
+  }
+  .theme-btn {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 26px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 5px;
     background: transparent;
-    color: var(--text-soft);
-    font-family: var(--mono);
-    font-size: 11px;
-    text-align: left;
-  }
-  .theme-panel button:hover {
-    background: var(--panel-2);
-    color: var(--text);
-  }
-  .theme-panel button.is-active {
-    background: var(--panel-2);
-    color: var(--text);
-  }
-  .theme-check {
-    color: var(--kem);
-    opacity: 0;
-    font-size: 11px;
-  }
-  .theme-panel button.is-active .theme-check {
-    opacity: 1;
-  }
-  .theme-note {
-    margin: 6px 4px 2px;
-    padding-top: 6px;
-    border-top: 1px solid var(--line);
-    font-size: 9px;
-    line-height: 1.4;
     color: var(--faint);
+    transition: color 0.15s, background 0.15s;
+  }
+  .theme-btn:hover {
+    color: var(--text);
+    background: var(--panel-2);
+  }
+  .theme-btn[aria-pressed="true"] {
+    color: var(--text);
+    background: var(--panel-3);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .theme-btn:focus-visible {
+    outline: 2px solid var(--kem);
+    outline-offset: 1px;
   }
   .icon-btn:hover {
     color: var(--text);
     border-color: var(--line-strong);
     background: var(--panel-2);
   }
-  .i-system, .i-sun, .i-moon { display: none; }
-  :global([data-theme-mode="system"]) .i-system { display: block; }
-  :global([data-theme-mode="light"]) .i-sun { display: block; }
-  :global([data-theme-mode="dark"]) .i-moon { display: block; }
   .search-trigger {
     display: flex;
     align-items: center;
@@ -352,6 +310,24 @@ const learnActive = learn.some((l) => isActive(l.href));
     font-size: 12px;
     text-decoration: none;
   }
+  .mobile-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 0.55rem 0.65rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-soft);
+    font-family: var(--mono);
+    font-size: 12px;
+    text-align: left;
+  }
+  .mobile-search:hover {
+    background: var(--panel-2);
+    color: var(--text);
+  }
   .mobile-panel a:hover { background: var(--panel-2); text-decoration: none; }
   .mobile-sep {
     padding: 0.55rem 0.65rem 0.2rem;
@@ -378,7 +354,13 @@ const learnActive = learn.some((l) => isActive(l.href));
     .search-label { display: none; }
   }
   @media (max-width: 480px) {
+    .nav-inner { gap: 8px; }
+    .theme-switch { padding: 1px; }
+    .theme-btn { width: 26px; height: 24px; }
+    .search-trigger { display: none; }
     .brand-sub { display: none; }
-    .search-trigger kbd { display: none; }
+  }
+  @media (max-width: 380px) {
+    .brand-text { display: none; }
   }
 </style>

@@ -113,7 +113,10 @@ const cmds = [
         </p>
         <div class="hero-actions">
           <a class="btn btn-kem" href={url("/atlas/")}>Open the atlas <span class="arrow">→</span></a>
-          <a class="btn btn-ghost" href={url("/threat/")}>Start with the threat</a>
+          <a class="btn btn-ghost" href={url("/threat/")}>The threat</a>
+          <button class="btn btn-ghost btn-search" type="button" data-open-search>
+            <kbd>⌘K</kbd> Search
+          </button>
         </div>
         <dl class="hero-stats">
           <div><dt>Domains mapped</dt><dd>{counts.total}</dd></div>
@@ -413,6 +416,16 @@ const cmds = [
   }
   .hero .lede { margin-bottom: 26px; }
   .hero-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 34px; }
+  .btn-search kbd {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    line-height: 1;
+    padding: 2px 4px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--panel-2);
+    color: var(--faint);
+  }
   .hero-stats {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
