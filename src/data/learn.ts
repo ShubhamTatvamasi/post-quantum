@@ -133,7 +133,7 @@ export const reviewCards = [
   {
     tag: "Algorithms",
     q: "When would you choose SLH-DSA over ML-DSA?",
-    a: "When you want the most conservative assumption (hashes only), for long-lived roots or firmware, and when 7.8–49.9 KB signatures and slow signing are acceptable. Not for TLS or latency-sensitive paths.",
+    a: "When you want the most conservative assumption (hashes only), for long-lived roots or firmware, and when 7.9–49.9 kB signatures and slow signing are acceptable. Not for TLS or latency-sensitive paths.",
   },
   {
     tag: "Algorithms",

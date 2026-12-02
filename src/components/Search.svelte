@@ -1,28 +1,66 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { search, type SearchItem } from "@/lib/searchIndex";
+  import type { SearchItem } from "@/lib/searchIndex";
   import { url } from "@/lib/site";
+  import { trapFocus } from "@/lib/dialog";
+
+  type SearchModule = typeof import("@/lib/searchIndex");
 
   let open = $state(false);
   let query = $state("");
   let active = $state(0);
+  let searchModule = $state<SearchModule | null>(null);
+  let loading = $state(false);
+  let loadFailed = $state(false);
   let inputEl = $state<HTMLInputElement | null>(null);
+  let dialogEl = $state<HTMLElement | null>(null);
+  let returnFocus: HTMLElement | null = null;
 
-  const results = $derived(search(query));
+  const results = $derived(searchModule ? searchModule.search(query) : []);
 
-  function show() {
+  async function loadSearch() {
+    if (searchModule || loading) return;
+    loading = true;
+    loadFailed = false;
+    try {
+      searchModule = await import("@/lib/searchIndex");
+    } catch {
+      loadFailed = true;
+    } finally {
+      loading = false;
+    }
+  }
+
+  function show(trigger?: HTMLElement) {
+    if (open || document.querySelector('[aria-modal="true"]')) return;
+    returnFocus =
+      trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     open = true;
     query = "";
     active = 0;
+    void loadSearch();
   }
 
-  function close() {
+  function close(restoreFocus = true) {
+    if (!open) return;
+    const target = returnFocus;
+    returnFocus = null;
     open = false;
+    if (restoreFocus) {
+      tick().then(() => {
+        if (target?.isConnected) target.focus();
+      });
+    }
   }
 
   function go(item: SearchItem | undefined) {
     if (!item) return;
+    const previous = window.location.href;
+    close(false);
     window.location.href = url(item.href);
+    if (window.location.href === previous) {
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    }
   }
 
   function onKey(e: KeyboardEvent) {
@@ -33,14 +71,8 @@
       return;
     }
     if (e.key === "/" && !open) {
-      const t = e.target as HTMLElement | null;
-      if (
-        t &&
-        (t.tagName === "INPUT" ||
-          t.tagName === "TEXTAREA" ||
-          t.isContentEditable)
-      )
-        return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable=true]")) return;
       e.preventDefault();
       show();
       return;
@@ -51,24 +83,29 @@
       close();
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
-      active = Math.min(active + 1, results.length - 1);
+      active = Math.min(active + 1, Math.max(results.length - 1, 0));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       active = Math.max(active - 1, 0);
     } else if (e.key === "Enter") {
       e.preventDefault();
       go(results[active]);
+    } else {
+      trapFocus(e, dialogEl);
     }
   }
 
   $effect(() => {
     const triggers = [...document.querySelectorAll("[data-open-search]")];
     if (!triggers.length) return;
-    const handler = () => {
+    const handler = (event: Event) => {
+      const trigger = event.currentTarget as HTMLElement;
+      const details = trigger.closest("details");
+      const focusTarget = details?.querySelector("summary") ?? trigger;
       document
         .querySelectorAll("details[open]")
-        .forEach((details) => details.removeAttribute("open"));
-      show();
+        .forEach((item) => item.removeAttribute("open"));
+      show(focusTarget);
     };
     triggers.forEach((trigger) => trigger.addEventListener("click", handler));
     return () =>
@@ -76,19 +113,17 @@
   });
 
   $effect(() => {
-    if (open) {
-      tick().then(() => inputEl?.focus());
-      document.documentElement.style.overflow = "hidden";
-    } else {
-      document.documentElement.style.overflow = "";
-    }
+    if (!open) return;
+    const previousOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    tick().then(() => inputEl?.focus());
     return () => {
-      document.documentElement.style.overflow = "";
+      document.documentElement.style.overflow = previousOverflow;
     };
   });
 
   $effect(() => {
-    if (!open) return;
+    if (!open || !results.length) return;
     const el = document.getElementById(`sr-${active}`);
     el?.scrollIntoView({ block: "nearest" });
   });
@@ -107,14 +142,16 @@
 {#if open}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="backdrop" onclick={close} role="presentation">
+  <div class="backdrop" onclick={() => close()} role="presentation">
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
+      bind:this={dialogEl}
       class="dialog"
       role="dialog"
       aria-modal="true"
       aria-label="Search the atlas"
+      tabindex="-1"
       onclick={(e) => e.stopPropagation()}
     >
       <div class="head">
@@ -124,9 +161,16 @@
         <input
           bind:this={inputEl}
           bind:value={query}
+          type="search"
+          enterkeyhint="search"
           oninput={() => (active = 0)}
           placeholder="Search domains, algorithms, terms…"
           aria-label="Search query"
+          role="combobox"
+          aria-expanded="true"
+          aria-autocomplete="list"
+          aria-controls={query.trim() && results.length ? "search-results" : undefined}
+          aria-activedescendant={query.trim() && results[active] ? `sr-${active}` : undefined}
           autocomplete="off"
           spellcheck="false"
         />
@@ -139,7 +183,7 @@
             <p class="hint-title">Try a domain, a standard, or a question</p>
             <div class="chips">
               {#each ["SSH", "backups", "ML-KEM", "DNSSEC", "CNSA 2.0", "passkeys", "harvest now"] as chip}
-                <button onclick={() => { query = chip; active = 0; }}>{chip}</button>
+                <button type="button" onclick={() => { query = chip; active = 0; }}>{chip}</button>
               {/each}
             </div>
             <div class="hint-keys">
@@ -148,33 +192,53 @@
               <span><kbd>⌘K</kbd> anywhere</span>
             </div>
           </div>
+        {:else if loading && !searchModule}
+          <div class="empty" role="status">
+            <p>Loading the search index…</p>
+          </div>
+        {:else if loadFailed}
+          <div class="empty" role="alert">
+            <p>Search could not be loaded.</p>
+            <button type="button" class="retry" onclick={() => void loadSearch()}>Try again</button>
+          </div>
         {:else if results.length === 0}
           <div class="empty">
             <p>No matches for “{query}”.</p>
             <span>Try “TLS”, “migration”, “signature” or “2030”.</span>
           </div>
         {:else}
-          {#each results as item, i (item.href + item.title)}
-            <button
-              id={`sr-${i}`}
-              class="result"
-              class:active={i === active}
-              onclick={() => go(item)}
-              onmouseenter={() => (active = i)}
-            >
-              <span class="kind">{kindLabel[item.kind] ?? item.kind}</span>
-              <span class="body">
-                <span class="title">{item.title}</span>
-                <span class="text">{item.text.replace(/<[^>]*>/g, "").slice(0, 110)}…</span>
-              </span>
-              {#if item.tag}<span class="tag">{item.tag}</span>{/if}
-            </button>
-          {/each}
+          <div id="search-results" role="listbox" aria-label="Search results">
+            {#each results as item, i (item.href + item.title)}
+              <button type="button"
+                id={`sr-${i}`}
+                class="result"
+                class:active={i === active}
+                role="option"
+                aria-selected={i === active}
+                tabindex="-1"
+                onclick={() => go(item)}
+                onmouseenter={() => (active = i)}
+              >
+                <span class="kind">{kindLabel[item.kind] ?? item.kind}</span>
+                <span class="body">
+                  <span class="title">{item.title}</span>
+                  <span class="text">{item.text.replace(/<[^>]*>/g, "").slice(0, 110)}…</span>
+                </span>
+                {#if item.tag}<span class="tag">{item.tag}</span>{/if}
+              </button>
+            {/each}
+          </div>
         {/if}
       </div>
 
       <div class="foot">
-        <span>{query.trim() ? `${results.length} result${results.length === 1 ? "" : "s"}` : "Start typing"}</span>
+        <span role="status" aria-live="polite">
+          {query.trim()
+            ? loading && !searchModule
+              ? "Loading search…"
+              : `${results.length} result${results.length === 1 ? "" : "s"}`
+            : "Start typing"}
+        </span>
         <span class="mono">Post-Quantum Atlas</span>
       </div>
     </div>
@@ -335,6 +399,14 @@
   .empty { padding: 2rem 1rem; text-align: center; color: var(--muted); }
   .empty p { margin: 0 0 0.3rem; font-size: 14px; }
   .empty span { font-size: 12px; color: var(--faint); }
+  .empty .retry {
+    padding: 0.4rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 12px;
+  }
   .foot {
     display: flex;
     justify-content: space-between;

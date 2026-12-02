@@ -100,13 +100,13 @@ export const glossary: Term[] = [
   {
     term: "ML-DSA",
     short: "FIPS 204, the module-lattice signature formerly known as Dilithium.",
-    body: "The default post-quantum signature. Parameter sets 44, 65 and 87 map to levels 2, 3 and 5. Signatures are 2.4–4.6 KB.",
+    body: "The default post-quantum signature. Parameter sets 44, 65 and 87 map to levels 2, 3 and 5. Signatures are 2.4–4.6 kB.",
     group: "Algorithms",
   },
   {
     term: "SLH-DSA",
     short: "FIPS 205, the stateless hash-based signature formerly known as SPHINCS+.",
-    body: "Very conservative, very large signatures (7.8–49.9 KB), slow signing. Best for long-lived roots and firmware where size is not the constraint.",
+    body: "Very conservative, very large signatures (7.9–49.9 kB), slow signing. Best for long-lived roots and firmware where size is not the constraint.",
     group: "Algorithms",
   },
   {

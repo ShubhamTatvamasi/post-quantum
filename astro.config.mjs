@@ -18,6 +18,8 @@ export default defineConfig({
   site: process.env.SITE_URL ?? "https://shubhamtatvamasi.com",
   base,
   trailingSlash: "always",
+  // Preserve HTML-aware whitespace handling from Astro 5/6.
+  compressHTML: true,
   integrations: [svelte(), sitemap()],
   build: {
     format: "directory",

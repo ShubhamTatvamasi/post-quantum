@@ -42,7 +42,7 @@ import { url } from "@/lib/site";
           <div>
             <span class="num">1,088 B</span>
             <h3>One ciphertext</h3>
-            <p>ML-KEM-768 replaces a 32-byte X25519 share with a 1,088-byte ciphertext. That is still one packet — which is why HTTPS moved first.</p>
+            <p>ML-KEM-768 adds a 1,184-byte encapsulation key and a 1,088-byte ciphertext. Each raw TLS hybrid share fits a typical Ethernet TCP MSS before protocol overhead; neither direction should be confused with their combined total.</p>
           </div>
           <div>
             <span class="num">3,309 B</span>

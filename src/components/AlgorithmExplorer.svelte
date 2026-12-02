@@ -99,17 +99,17 @@
   <div class="controls">
     <div class="control-row">
       <span class="control-label">Show</span>
-      <div class="seg">
+      <div class="seg" role="group" aria-label="Algorithm family">
         {#each filterLabels as f}
-          <button class:on={filter === f.id} onclick={() => (filter = f.id)}>{f.label}</button>
+          <button type="button" aria-pressed={filter === f.id} class:on={filter === f.id} onclick={() => (filter = f.id)}>{f.label}</button>
         {/each}
       </div>
     </div>
     <div class="control-row">
       <span class="control-label">Measure</span>
-      <div class="seg">
+      <div class="seg" role="group" aria-label="Size metric">
         {#each metricLabels as m}
-          <button class:on={metric === m.id} onclick={() => (metric = m.id)}>{m.label}</button>
+          <button type="button" aria-pressed={metric === m.id} class:on={metric === m.id} onclick={() => (metric = m.id)}>{m.label}</button>
         {/each}
       </div>
     </div>
@@ -117,9 +117,9 @@
 
   <p class="metric-note">{metricNote}</p>
 
-  <div class="chart" role="img" aria-label="Bar chart comparing byte sizes">
+  <div class="chart" role="list" aria-label="Bar chart comparing byte sizes">
     {#each rows as row (row.id)}
-      <div class="row">
+      <div class="row" role="listitem">
         <div class="row-label">
           <span class="row-name">{row.label}</span>
           <span class="row-sub">{row.sub}</span>
@@ -153,10 +153,10 @@
     <div>
       <p class="budget-title">The handshake budget</p>
       <p>
-        A classical TLS 1.3 key share is <strong>64 bytes</strong> per side.
-        X25519MLKEM768 is <strong>2,336 bytes</strong> — about 36× larger.
-        It still fits in one TCP segment, which is why HTTPS moved first.
-        DNSSEC and firmware are not so lucky.
+        Two X25519 key shares total <strong>64 bytes</strong>. X25519MLKEM768 sends
+        <strong>1,216 bytes</strong> from the client and <strong>1,120 bytes</strong> from the
+        server — 2,336 bytes combined. Each direction fits a typical Ethernet-sized TCP MSS
+        on its own; their sum is bidirectional, not one segment.
       </p>
     </div>
   </div>

@@ -12,7 +12,7 @@
   }
 </script>
 
-<div class="hero-viz" aria-label="Interactive harvest-now-decrypt-later comparison">
+<div class="hero-viz" role="group" aria-label="Interactive harvest-now-decrypt-later comparison">
   <div class="viz-head">
     <div>
       <p class="viz-kicker"><span class="pulse"></span> Interactive · the record-now problem</p>
@@ -20,7 +20,7 @@
     </div>
     <div class="clock">
       <span class="clock-year">{year}</span>
-      <span class="clock-label">{broken ? "Q-day" : "before Q-day"}</span>
+      <span class="clock-label">{year === qday ? "Q-day" : broken ? "after Q-day" : "before Q-day"}</span>
     </div>
   </div>
 

@@ -1,7 +1,8 @@
 import { domains } from "@/data/domains";
 import { algorithms } from "@/data/algorithms";
 import { glossary } from "@/data/glossary";
-import { timeline } from "@/data/timeline";
+import { timeline, timelineEventId } from "@/data/timeline";
+import { slugify } from "@/lib/slug";
 
 export interface SearchItem {
   title: string;
@@ -110,17 +111,17 @@ export const searchIndex: SearchItem[] = [
   ...glossary.map((g) => ({
     title: g.term,
     kind: "Term" as const,
-    href: `/glossary/#${g.term.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`,
+    href: `/glossary/#${slugify(g.term)}`,
     text: `${g.short} ${g.body}`,
     tag: g.group,
   })),
-  ...timeline.flatMap((t, i) =>
+  ...timeline.flatMap((t) =>
     t.year >= 2022
       ? [
           {
             title: `${t.year} · ${t.title}`,
             kind: "Date" as const,
-            href: `/timeline/#ev-${i}`,
+            href: `/timeline/#${timelineEventId(t)}`,
             text: t.body,
             tag: t.kind,
           },

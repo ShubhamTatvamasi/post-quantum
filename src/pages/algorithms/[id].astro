@@ -153,7 +153,7 @@ const kindLabel =
                 {a.params.map((p) => (
                   <tr>
                     <td><span class="mono strong">{p.label}</span>{p.note && <span class="note-cell">{p.note}</span>}</td>
-                    <td class="num">{p.level}</td>
+                    <td class="num">{p.level ?? "—"}</td>
                     <td class="num">{p.publicKey ? p.publicKey.toLocaleString() : "—"}</td>
                     <td class="num">{p.secretKey ? p.secretKey.toLocaleString() : "—"}</td>
                     <td class="num">{p.artifact ? p.artifact.toLocaleString() : "—"}</td>
@@ -176,7 +176,7 @@ const kindLabel =
               <div class="pcard">
                 <div class="pcard-head">
                   <span class="mono strong">{p.label}</span>
-                  <span class="pcard-level">Level {p.level}</span>
+                  <span class="pcard-level">{p.level === null ? "Varies by parameter" : `Level ${p.level}`}</span>
                 </div>
                 <div class="pcard-rows">
                   <div><span>Public key</span><strong>{bytes(p.publicKey)}</strong></div>

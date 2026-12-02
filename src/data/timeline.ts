@@ -1,3 +1,5 @@
+import { slugify } from "@/lib/slug";
+
 export type EventKind = "standard" | "policy" | "deploy" | "research";
 
 export interface TimelineEvent {
@@ -7,6 +9,10 @@ export interface TimelineEvent {
   title: string;
   body: string;
   tag?: string;
+}
+
+export function timelineEventId(event: Pick<TimelineEvent, "date" | "title">) {
+  return `ev-${event.date}-${slugify(event.title)}`;
 }
 
 export const kindMeta: Record<EventKind, { label: string; color: string }> = {
@@ -238,7 +244,7 @@ export const timeline: TimelineEvent[] = [
     year: 2033,
     kind: "policy",
     title: "Browsers, servers and operating systems",
-    body: "CNSA 2.0 becomes exclusive for web browsers, servers, cloud services and operating systems in NSS. EU medium-risk use cases complete.",
+    body: "CNSA 2.0 becomes exclusive for web browsers, servers, cloud services and operating systems in NSS.",
     tag: "Deadline",
   },
   {
@@ -246,7 +252,7 @@ export const timeline: TimelineEvent[] = [
     year: 2035,
     kind: "policy",
     title: "Legacy algorithms removed",
-    body: "NIST removes quantum-vulnerable algorithms from its standards. The US, UK and EU all target full migration by this date. Anything still classical is outside the standard.",
+    body: "NIST removes quantum-vulnerable algorithms from its standards. EU medium-risk use cases and the broader US and UK migration targets complete by this date. Anything still classical is outside the standard.",
     tag: "Deadline",
   },
 ];

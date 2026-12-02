@@ -82,7 +82,7 @@ const rows = all.sort((a, b) => (b.artifact ?? 0) - (a.artifact ?? 0));
               <tr>
                 <td><a href={url(r.href)}>{r.name}</a></td>
                 <td class="muted small">{r.algo}</td>
-                <td class="num">{r.level}</td>
+                <td class="num">{r.level ?? "—"}</td>
                 <td class="num">{r.pub ? r.pub.toLocaleString() : "—"}</td>
                 <td class="num">{r.sec ? r.sec.toLocaleString() : "—"}</td>
                 <td class="num strong-num">{r.artifact?.toLocaleString()}</td>
@@ -118,7 +118,7 @@ const rows = all.sort((a, b) => (b.artifact ?? 0) - (a.artifact ?? 0));
         <div class="insight">
           <span class="i-num">03</span>
           <h3>SLH-DSA is an archive format</h3>
-          <p>At 7.9–49.9 KB per signature, it is not a TLS algorithm. It is for roots, firmware and signatures you verify rarely and store forever.</p>
+          <p>At 7.9–49.9 kB per signature, it is not a TLS algorithm. It is for roots, firmware and signatures you verify rarely and store forever.</p>
         </div>
       </div>
     </div>

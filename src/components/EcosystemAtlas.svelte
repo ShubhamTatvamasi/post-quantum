@@ -4,12 +4,17 @@
   import { icons } from "@/lib/icons";
   import { algoById } from "@/data/algorithms";
   import { url } from "@/lib/site";
-  import { onMount } from "svelte";
+  import { trapFocus } from "@/lib/dialog";
+  import { onMount, tick } from "svelte";
 
   let query = $state("");
   let status = $state<Status | "all">("all");
   let layer = $state<string>("all");
   let selected = $state<Domain | null>(null);
+  let filterInputEl = $state<HTMLInputElement | null>(null);
+  let drawerEl = $state<HTMLElement | null>(null);
+  let closeButtonEl = $state<HTMLButtonElement | null>(null);
+  let returnFocus: HTMLElement | null = null;
 
   const statuses: (Status | "all")[] = [
     "all",
@@ -47,16 +52,32 @@
     1: { label: "Watch", cls: "u1" },
   };
 
-  function open(d: Domain) {
+  function open(d: Domain, event?: MouseEvent) {
+    if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+    event?.preventDefault();
+    if (!selected && document.activeElement instanceof HTMLElement) {
+      returnFocus = document.activeElement;
+    }
     selected = d;
     history.replaceState(null, "", `#${d.slug}`);
   }
   function close() {
+    const target = returnFocus ?? filterInputEl;
+    returnFocus = null;
     selected = null;
     history.replaceState(null, "", location.pathname + location.search);
+    tick().then(() => {
+      if (target?.isConnected) target.focus();
+    });
   }
   function onKey(e: KeyboardEvent) {
-    if (e.key === "Escape" && selected) close();
+    if (!selected) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      close();
+    } else {
+      trapFocus(e, drawerEl);
+    }
   }
   function reset() {
     query = "";
@@ -65,49 +86,55 @@
   }
 
   $effect(() => {
-    document.documentElement.style.overflow = selected ? "hidden" : "";
+    if (!selected) return;
+    const previousOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    tick().then(() => closeButtonEl?.focus());
     return () => {
-      document.documentElement.style.overflow = "";
+      document.documentElement.style.overflow = previousOverflow;
     };
   });
 
-  $effect(() => {
-    if (typeof location === "undefined") return;
+  function syncHash() {
     const slug = location.hash.replace("#", "");
-    if (slug && domainBySlug[slug] && !selected) selected = domainBySlug[slug];
-  });
+    if (slug && domainBySlug[slug] && selected?.slug !== slug) open(domainBySlug[slug]);
+  }
 
   onMount(() => {
     const requested = new URLSearchParams(location.search).get("layer");
     if (requested && layers.some((l) => l.id === requested)) layer = requested;
+    syncHash();
   });
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydown={onKey} onhashchange={syncHash} />
 
-<div class="atlas">
+<div class="atlas" inert={selected !== null}>
   <div class="toolbar">
     <div class="search-row">
       <div class="search-box">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16 16l5 5"></path></svg>
         <input
+          bind:this={filterInputEl}
           bind:value={query}
+          type="search"
           placeholder="Filter by domain, standard or algorithm…"
           aria-label="Filter domains"
           spellcheck="false"
         />
         {#if query}
-          <button class="clear" onclick={() => (query = "")} aria-label="Clear filter">×</button>
+          <button type="button" class="clear" onclick={() => (query = "")} aria-label="Clear filter">×</button>
         {/if}
       </div>
-      <span class="count">{filtered.length}<span> / {domains.length}</span></span>
+      <span class="count" role="status" aria-live="polite">{filtered.length}<span> / {domains.length}</span></span>
     </div>
 
     <div class="filters">
       <div class="filter-group" role="group" aria-label="Filter by status">
         {#each statuses as s}
-          <button
+          <button type="button"
             class="chip"
+            aria-pressed={status === s}
             class:on={status === s}
             onclick={() => (status = s)}
           >
@@ -117,9 +144,9 @@
         {/each}
       </div>
       <div class="filter-group layer-filter" role="group" aria-label="Filter by layer">
-        <button class="chip" class:on={layer === "all"} onclick={() => (layer = "all")}>All layers</button>
+        <button type="button" class="chip" aria-pressed={layer === "all"} class:on={layer === "all"} onclick={() => (layer = "all")}>All layers</button>
         {#each layers as l}
-          <button class="chip" class:on={layer === l.id} onclick={() => (layer = l.id)}>
+          <button type="button" class="chip" aria-pressed={layer === l.id} class:on={layer === l.id} onclick={() => (layer = l.id)}>
             <span class="layer-dot" style={`background:${l.color}`}></span>{l.name}
           </button>
         {/each}
@@ -141,7 +168,7 @@
   {#if grouped.length === 0}
     <div class="empty">
       <p>Nothing matches that combination.</p>
-      <button class="btn btn-ghost" onclick={reset}>Reset filters</button>
+      <button type="button" class="btn btn-ghost" onclick={reset}>Reset filters</button>
     </div>
   {:else}
     {#each grouped as group}
@@ -157,7 +184,7 @@
 
         <div class="cards">
           {#each group.items as d}
-            <button class="dcard" onclick={() => open(d)}>
+            <a class="dcard" href={url(`/atlas/${d.slug}/`)} aria-haspopup="dialog" onclick={(event) => open(d, event)}>
               <span class="dcard-top">
                 <span class="glyph" style={`color:${group.color}`}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -174,7 +201,7 @@
                   {d.exposure === "both" ? "confidentiality + authenticity" : d.exposure}
                 </span>
               </span>
-            </button>
+            </a>
           {/each}
         </div>
       </section>
@@ -188,7 +215,15 @@
   <div class="drawer-backdrop" onclick={close} role="presentation">
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <aside class="drawer" role="dialog" aria-modal="true" aria-label={selected.name} onclick={(e) => e.stopPropagation()}>
+    <aside
+      bind:this={drawerEl}
+      class="drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-title"
+      tabindex="-1"
+      onclick={(e) => e.stopPropagation()}
+    >
       <div class="drawer-head">
         <div class="drawer-title">
           <span class="glyph big">
@@ -198,10 +233,10 @@
           </span>
           <div>
             <p class="drawer-kicker">{layers.find((l) => l.id === selected!.layer)?.name}</p>
-            <h2>{selected.name}</h2>
+            <h2 id="drawer-title">{selected.name}</h2>
           </div>
         </div>
-        <button class="drawer-close" onclick={close} aria-label="Close details">×</button>
+        <button type="button" bind:this={closeButtonEl} class="drawer-close" onclick={close} aria-label="Close details">×</button>
       </div>
 
       <div class="drawer-body">
@@ -270,7 +305,7 @@
             <p class="mini-head">Related</p>
             <div class="related">
               {#each selected.related as r}
-                <button onclick={() => open(domainBySlug[r])}>{domainBySlug[r]?.name}</button>
+                <button type="button" onclick={() => open(domainBySlug[r])}>{domainBySlug[r]?.name}</button>
               {/each}
             </div>
           </div>
@@ -436,11 +471,13 @@
     border-radius: 9px;
     background: var(--panel);
     color: inherit;
+    text-decoration: none;
     transition: border-color 0.2s, background 0.2s, transform 0.25s var(--ease);
     min-height: 132px;
   }
   .dcard:hover {
     border-color: var(--line-strong);
+    text-decoration: none;
     background: var(--panel-2);
     transform: translateY(-2px);
   }

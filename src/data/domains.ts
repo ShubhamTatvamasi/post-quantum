@@ -245,7 +245,7 @@ export const domains: Domain[] = [
     threat:
       "TLS key exchange is ECDHE. Recorded handshakes can be broken later. Certificates and handshake signatures are still RSA/ECDSA, so server authentication is forgeable after Q-day — but that attack must be online, a different risk profile.",
     today:
-      "Enable the hybrid group X25519MLKEM768 (or X-Wing) on every terminator and origin. Verify it end to end — client to edge is not the same as edge to origin. Keep TLS 1.3 only, disable static RSA key exchange, and plan separately for PQ certificates.",
+      "Enable the RFC 10024 hybrid group X25519MLKEM768 on every terminator and origin. Verify it end to end — client to edge is not the same as edge to origin. Keep TLS 1.3 only, disable static RSA key exchange, and plan separately for PQ certificates. Use X-Wing for non-TLS KEM constructions, not as a TLS named group.",
     steps: [
       "Inventory every TLS terminator: CDN, load balancer, ingress, sidecar, database, SMTP, LDAP.",
       "Enable hybrid key exchange at the edge and at the origin; test with openssl s_client.",
@@ -261,7 +261,7 @@ export const domains: Domain[] = [
     reality:
       "Client-to-edge PQ is everywhere; edge-to-origin is the weak link. Cloudflare reported only about 18% of origins supported the hybrid group in late 2026. If you terminate at a CDN and re-originate classically, that hop is still exposed.",
     tools: ["ml-kem", "ml-dsa"],
-    standards: ["TLS 1.3 (RFC 8446)", "draft-ietf-tls-mlkem", "X-Wing", "FIPS 203"],
+    standards: ["TLS 1.3 (RFC 9846)", "RFC 10024", "FIPS 203"],
     related: ["pki", "ssh", "ipsec-vpn"],
   },
   {
@@ -328,7 +328,7 @@ export const domains: Domain[] = [
     verify: {
       lang: "shell",
       caption: "WireGuard will show a handshake, but not a PQ one. That absence is the finding.",
-      code: "wg show all dump | awk '{print $1, $2, $3}'\nwg show <if> latest-handshakes",
+      code: "wg show interfaces\nwg show <if> latest-handshakes\nwg show <if> endpoints",
     },
     reality:
       "WireGuard's design intentionally refuses negotiation, so PQ support is a protocol revision, not an extension. Most “post-quantum WireGuard” products are wrappers or PSK provisioning, not a new handshake.",
@@ -369,7 +369,7 @@ export const domains: Domain[] = [
     reality:
       "MACsec is a data-center and carrier feature; most enterprises never turn it on. If you do, the control plane is the part to migrate.",
     tools: ["ml-kem", "ml-dsa", "sym"],
-    standards: ["IEEE 802.1AE", "EAP-TLS", "RFC 8446", "FIPS 203"],
+    standards: ["IEEE 802.1AE", "EAP-TLS", "RFC 9846", "FIPS 203"],
     related: ["ipsec-vpn", "tls", "pki"],
   },
   {
@@ -475,7 +475,7 @@ export const domains: Domain[] = [
       code: "# Device-specific boot log\n# Look for the signature algorithm and key ID",
     },
     reality:
-      "There is no retrofit for a microcontroller with 32 KB of flash. Buy agility, and treat the gateway as the cryptographic boundary for legacy fleets.",
+      "There is no retrofit for a microcontroller with 32 KiB of flash. Buy agility, and treat the gateway as the cryptographic boundary for legacy fleets.",
     tools: ["lms-xmss", "ml-kem", "ml-dsa"],
     standards: ["GSMA PQ.07", "NIST SP 800-208", "3GPP NTN", "FIPS 203"],
     related: ["cellular", "secure-boot", "tpm-hsm"],
@@ -645,12 +645,12 @@ export const domains: Domain[] = [
     threat:
       "SMS is transported in the clear inside the carrier core and protected only hop by hop. OTPs are phishable and SIM-swappable. RCS adds E2EE between clients, but only if both ends and the carrier support the profile; fallback to SMS silently removes protection.",
     today:
-      "Stop using SMS as a second factor for high-value accounts; move to passkeys or hardware tokens. For RCS, require the PQ E2EE profile and detect fallback. For A2P, sign messages with SHAKEN/STIR and treat the SMS channel as untrusted transport.",
+      "Stop using SMS as a second factor for high-value accounts; move to passkeys or hardware tokens. For RCS, require the PQ E2EE profile and detect fallback. For A2P, use carrier-approved sender registration, verified RCS Business Messaging and authenticated provider APIs; treat SMS as untrusted transport.",
     steps: [
       "Inventory every SMS OTP flow and rank by account value.",
       "Replace with passkeys, TOTP, or push with number matching; keep SMS only as a last resort.",
       "For RCS, verify E2EE capability and alert on downgrade to SMS.",
-      "Sign A2P traffic and monitor for SIM-swap and smishing.",
+      "Register and verify A2P senders, authenticate provider APIs, and monitor for SIM-swap, smishing and downgrade.",
       "Encrypt sensitive content inside the message, independent of the carrier.",
     ],
     verify: {
@@ -661,7 +661,7 @@ export const domains: Domain[] = [
     reality:
       "There is no way to make SMS quantum-safe. The migration is to stop using it for secrets. RCS PQ E2EE is promising but carrier- and client-dependent.",
     tools: ["ml-kem", "ml-dsa"],
-    standards: ["GSMA RCC.16 / UP 3.0", "SHAKEN/STIR", "FIPS 203"],
+    standards: ["GSMA RCC.16 / UP 3.0", "RCS Business Messaging", "FIPS 203"],
     related: ["messaging", "cellular", "identity-sso"],
   },
   {
@@ -733,7 +733,7 @@ export const domains: Domain[] = [
     reality:
       "DTLS 1.3 PQ support is uneven across media servers. Signaling is easier; media may stay classical longer. Recordings are the part you can fix now.",
     tools: ["ml-kem", "ml-dsa", "sym"],
-    standards: ["RFC 3711 (SRTP)", "RFC 8446", "STIR/SHAKEN", "FIPS 203"],
+    standards: ["RFC 3711 (SRTP)", "RFC 9846", "STIR/SHAKEN", "FIPS 203"],
     related: ["messaging", "tls", "backups"],
   },
 
@@ -839,8 +839,8 @@ export const domains: Domain[] = [
     ],
     verify: {
       lang: "shell",
-      caption: "Postgres exposes connection TLS state in a view.",
-      code: "psql \"host=db sslmode=verify-full\" \\\n  -c \"select ssl, version, cipher from pg_stat_ssl;\"",
+      caption: "Inspect the current connection, then negotiate and read the PQ group; a TLS cipher alone does not prove it.",
+      code: "psql \"host=db sslmode=verify-full\" \\\n  -c \"select ssl, version, cipher from pg_stat_ssl where pid = pg_backend_pid();\"\nopenssl s_client -starttls postgres -connect db:5432 \\\n  -groups X25519MLKEM768 -tls1_3 </dev/null 2>/dev/null \\\n  | grep -i 'Negotiated TLS1.3 group'",
     },
     reality:
       "Database vendors often do not expose the wrapping algorithm. Ask for the key hierarchy diagram, not a checkbox. Query-path TLS is the part you can fix this quarter.",
@@ -911,8 +911,8 @@ export const domains: Domain[] = [
     ],
     verify: {
       lang: "shell",
-      caption: "Restic and Borg expose repository key metadata; inspect the algorithm before trusting it.",
-      code: "restic snapshots\nborg list /path/to/repo\naws backup list-backup-vaults",
+      caption: "Restic and Borg have fixed encryption designs, not a PQ algorithm switch. Inspect the cloud KMS wrapping-key metadata instead.",
+      code: "# Restic/Borg: review the documented fixed encryption design\naws kms describe-key --key-id <id>",
     },
     reality:
       "Tape and immutable object lock are the hard cases: re-encrypting means reading and rewriting the entire archive. Start with the longest-retention, highest-classification data.",
@@ -986,7 +986,7 @@ export const domains: Domain[] = [
     verify: {
       lang: "shell",
       caption: "Verify with both keys during the transition window.",
-      code: "cosign verify --key pq-pub.pem artifact\nopenssl dgst -verify pq-pub.pem \\\n  -signature artifact.sig artifact",
+      code: "cosign verify-blob --key pq-pub.pem \\\n  --signature artifact.sig artifact\nopenssl dgst -verify pq-pub.pem \\\n  -signature artifact.sig artifact",
     },
     reality:
       "Consumers must update their verifiers before producers can drop classical signatures. The dual-signature window is measured in years, not sprints.",

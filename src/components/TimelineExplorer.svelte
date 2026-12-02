@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { timeline, kindMeta, type EventKind } from "@/data/timeline";
+  import { timeline, timelineEventId, kindMeta, type EventKind } from "@/data/timeline";
+  import { onMount, tick } from "svelte";
 
   let kind = $state<EventKind | "all">("all");
 
@@ -12,17 +13,35 @@
   const maxYear = 2040;
   const pct = (y: number) => ((y - minYear) / (maxYear - minYear)) * 100;
 
-  const decades = [1990, 2000, 2010, 2020, 2030, 2040];</script>
+  const decades = [1990, 2000, 2010, 2020, 2030, 2040];
+
+  async function syncHash() {
+    const id = location.hash.slice(1);
+    const event = timeline.find((item) => timelineEventId(item) === id);
+    if (!event) return;
+    if (kind !== "all" && event.kind !== kind) kind = "all";
+    await tick();
+    const element = document.getElementById(id);
+    element?.focus({ preventScroll: true });
+    element?.scrollIntoView({ block: "start" });
+  }
+
+  onMount(() => {
+    void syncHash();
+  });
+</script>
+
+<svelte:window onhashchange={syncHash} />
 
 <div class="tlx">
-  <div class="filters">
+  <div class="filters" role="group" aria-label="Filter timeline events">
     {#each kinds as k}
-      <button class:on={kind === k} onclick={() => (kind = k)}>
+      <button type="button" aria-pressed={kind === k} class:on={kind === k} onclick={() => (kind = k)}>
         {#if k !== "all"}<span class="kdot" style={`background:${kindMeta[k].color}`}></span>{/if}
         {k === "all" ? "Everything" : kindMeta[k].label}
       </button>
     {/each}
-    <span class="count">{filtered.length} events</span>
+    <span class="count" role="status" aria-live="polite">{filtered.length} events</span>
   </div>
 
   <div class="axis-wrap">
@@ -45,8 +64,8 @@
   </div>
 
   <div class="list">
-    {#each filtered as e, i}
-      <article id={`ev-${i}`} class="event">
+    {#each filtered as e}
+      <article id={timelineEventId(e)} class="event" aria-labelledby={`${timelineEventId(e)}-title`} tabindex="-1">
         <div class="when">
           <span class="year">{e.year}</span>
           {#if e.date.includes("-")}<span class="date">{e.date.slice(5)}</span>{/if}
@@ -57,7 +76,7 @@
             <span class="kind" style={`color:${kindMeta[e.kind].color}`}>{kindMeta[e.kind].label}</span>
             {#if e.tag}<span class="tag">{e.tag}</span>{/if}
           </div>
-          <h3>{e.title}</h3>
+          <h3 id={`${timelineEventId(e)}-title`}>{e.title}</h3>
           <p>{e.body}</p>
         </div>
       </article>

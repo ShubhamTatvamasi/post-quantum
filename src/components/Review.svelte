@@ -10,6 +10,7 @@
   let known = $state(0);
   let again = $state(0);
   let cardEl = $state<HTMLDivElement | null>(null);
+  let summaryEl = $state<HTMLHeadingElement | null>(null);
 
   const current = $derived(order[pos] !== undefined ? reviewCards[order[pos]] : null);
   const progress = $derived(order.length ? (pos / order.length) * 100 : 0);
@@ -33,12 +34,15 @@
   }
 
   function next(wasKnown: boolean) {
-    if (!current) return;
+    if (!current || !revealed) return;
     if (wasKnown) known += 1;
     else again += 1;
     pos += 1;
     revealed = false;
-    tick().then(() => cardEl?.focus());
+    tick().then(() => {
+      if (done) summaryEl?.focus();
+      else cardEl?.focus();
+    });
   }
 
   function restart() {
@@ -47,6 +51,7 @@
     known = 0;
     again = 0;
     order = [...order];
+    tick().then(() => cardEl?.focus());
   }
 
   function shuffle() {
@@ -60,13 +65,27 @@
     revealed = false;
     known = 0;
     again = 0;
+    tick().then(() => cardEl?.focus());
+  }
+
+  function onCardKey(e: KeyboardEvent) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!revealed) reveal();
+    else if (e.key === "Enter") next(true);
   }
 
   function onKey(e: KeyboardEvent) {
-    if (e.key === " " && !revealed && current) {
+    if (e.defaultPrevented || !current || document.querySelector('[aria-modal="true"]')) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("input, textarea, select, button, a, [role=button], [contenteditable=true]")) {
+      return;
+    }
+    if (e.key === " " && !revealed) {
       e.preventDefault();
       reveal();
-    } else if (e.key === "Enter" && revealed && current) {
+    } else if (e.key === "Enter" && revealed) {
       e.preventDefault();
       next(true);
     }
@@ -77,15 +96,15 @@
 
 <div class="review">
   <div class="bar">
-    <div class="tags">
+    <div class="tags" role="group" aria-label="Filter review cards">
       {#each tags as t}
-        <button class:on={tag === t} onclick={() => setTag(t)}>{t}</button>
+        <button type="button" aria-pressed={tag === t} class:on={tag === t} onclick={() => setTag(t)}>{t}</button>
       {/each}
     </div>
     <div class="stats">
       <span class="stat known">{known} known</span>
       <span class="stat again">{again} again</span>
-      <button class="shuffle" onclick={shuffle}>shuffle</button>
+      <button type="button" class="shuffle" onclick={shuffle}>shuffle</button>
     </div>
   </div>
 
@@ -94,7 +113,7 @@
   {#if done}
     <div class="summary">
       <p class="s-kicker">Session complete</p>
-      <h2>{known} of {order.length} recalled</h2>
+      <h2 bind:this={summaryEl} tabindex="-1">{known} of {order.length} recalled</h2>
       <p>
         {#if known === order.length}
           Clean sweep. Come back in a week and see what stuck.
@@ -104,8 +123,8 @@
         {/if}
       </p>
       <div class="s-actions">
-        <button class="btn btn-kem" onclick={restart}>Run it again</button>
-        <button class="btn btn-ghost" onclick={shuffle}>Shuffle</button>
+        <button type="button" class="btn btn-kem" onclick={restart}>Run it again</button>
+        <button type="button" class="btn btn-ghost" onclick={shuffle}>Shuffle</button>
       </div>
     </div>
   {:else if current}
@@ -116,12 +135,7 @@
       role="button"
       tabindex="0"
       onclick={reveal}
-      onkeydown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          reveal();
-        }
-      }}
+      onkeydown={onCardKey}
     >
       <div class="card-top">
         <span class="card-tag">{current.tag}</span>
@@ -138,11 +152,11 @@
     </div>
 
     <div class="actions">
-      <button class="act again" disabled={!revealed} onclick={() => next(false)}>
+      <button type="button" class="act again" disabled={!revealed} onclick={() => next(false)}>
         <span class="a-k">Again</span>
         <span class="a-sub">didn't recall</span>
       </button>
-      <button class="act got" disabled={!revealed} onclick={() => next(true)}>
+      <button type="button" class="act got" disabled={!revealed} onclick={() => next(true)}>
         <span class="a-k">Got it</span>
         <span class="a-sub">recalled</span>
       </button>

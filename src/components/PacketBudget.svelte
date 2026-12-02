@@ -34,13 +34,30 @@
 
   let mtu = $state(1232);
   const mtus = [
-    { value: 1232, label: "IPv6 min MTU", note: "the safe DNS-over-UDP target" },
-    { value: 1500, label: "Ethernet MTU", note: "one frame, before tunnel overhead" },
-    { value: 9000, label: "Jumbo frame", note: "data-center only" },
+    {
+      value: 1232,
+      label: "DNS over UDP",
+      note: "1280-byte IPv6 MTU minus 40-byte IPv6 and 8-byte UDP headers",
+    },
+    {
+      value: 1460,
+      label: "TCP over IPv4",
+      note: "1500-byte MTU minus 20-byte IPv4 and 20-byte TCP headers, before options",
+    },
+    {
+      value: 1440,
+      label: "TCP over IPv6",
+      note: "1500-byte MTU minus 40-byte IPv6 and 20-byte TCP headers, before options",
+    },
+    {
+      value: 8940,
+      label: "Jumbo TCP over IPv6",
+      note: "9000-byte MTU minus 40-byte IPv6 and 20-byte TCP headers, before options",
+    },
   ];
 
   const packets = $derived(Math.ceil(selected.bytes / mtu));
-  const waste = $derived(packets * mtu - selected.bytes);
+  const unused = $derived(packets * mtu - selected.bytes);
   const efficiency = $derived((selected.bytes / (packets * mtu)) * 100);
 
   const shown = $derived(Math.min(packets, 14));
@@ -55,19 +72,21 @@
       <label for="artifact">Artifact</label>
       <select id="artifact" bind:value={selectedId}>
         {#each options as o}
-          <option value={o.id}>{o.label} — {o.bytes.toLocaleString()} B</option>
+          <option value={o.id}>{o.label} — {o.bytes.toLocaleString("en-US")} B</option>
         {/each}
       </select>
       <span class="sel-note">{selected.note}</span>
     </div>
     <div class="mtu-wrap">
-      <span class="lbl">Link budget</span>
-      <div class="seg">
+      <span class="lbl">Payload budget</span>
+      <div class="seg" role="group" aria-label="Payload budget in bytes">
         {#each mtus as m}
-          <button class:on={mtu === m.value} onclick={() => (mtu = m.value)}>{m.value}</button>
+          <button type="button" title={m.label} aria-pressed={mtu === m.value} class:on={mtu === m.value} onclick={() => (mtu = m.value)}>{m.value}</button>
         {/each}
       </div>
-      <span class="sel-note">{mtus.find((m) => m.value === mtu)?.note}</span>
+      <span class="sel-note">
+        {mtus.find((m) => m.value === mtu)?.label} · {mtus.find((m) => m.value === mtu)?.note}
+      </span>
     </div>
   </div>
 
@@ -92,21 +111,21 @@
       {/if}
     </div>
 
-    <div class="readout">
+    <div class="readout" role="status" aria-live="polite" aria-atomic="true">
       <div class="ro">
         <span class="ro-label">Artifact</span>
         <span class="ro-val">{fmtBytes(selected.bytes)}</span>
       </div>
       <div class="ro">
-        <span class="ro-label">Datagrams</span>
+        <span class="ro-label">Payload units</span>
         <span class="ro-val" class:bad={packets > 1}>{packets}</span>
       </div>
       <div class="ro">
-        <span class="ro-label">Padding</span>
-        <span class="ro-val">{fmtBytes(waste)}</span>
+        <span class="ro-label">Unused capacity</span>
+        <span class="ro-val">{fmtBytes(unused)}</span>
       </div>
       <div class="ro">
-        <span class="ro-label">Fill</span>
+        <span class="ro-label">Budget used</span>
         <span class="ro-val">{efficiency.toFixed(0)}%</span>
       </div>
     </div>
@@ -114,12 +133,12 @@
 
   <p class="verdict">
     {#if packets === 1}
-      Fits in one datagram at <strong>{mtu} bytes</strong>. This is why hybrid TLS moved first:
-      the whole exchange still lands inside a single congestion window.
+      The artifact fits one <strong>{mtu}-byte payload budget</strong>. Protocol messages,
+      TLS records, and other handshake content still need their own overhead allowance.
     {:else}
-      Needs <strong>{packets} datagrams</strong> at <strong>{mtu} bytes</strong>, with
-      {fmtBytes(waste)} of padding. In DNS this is a fragmentation and fallback problem;
-      in TLS it is extra round trips and loss sensitivity.
+      The artifact needs <strong>{packets} payload units</strong> at <strong>{mtu} bytes</strong>,
+      with {fmtBytes(unused)} unused in the final unit—not padding on the wire. This is an
+      artifact-only estimate; DNS fallback, TCP segmentation, and loss behavior are protocol-specific.
     {/if}
   </p>
 </div>

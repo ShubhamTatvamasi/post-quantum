@@ -43,8 +43,8 @@
         title: "Key generation",
         actor: "Server",
         detail:
-          "The server creates an ML-KEM-768 keypair. The encapsulation key (public) is safe to publish. The decapsulation key (secret) never leaves the server.",
-        msg: null,
+          "The server creates an ML-KEM-768 keypair and sends the 1,184-byte encapsulation key (public) to the client. The decapsulation key (secret) never leaves the server.",
+        msg: { label: "encapsulation key", bytes: 1184, dir: "left" },
         state: [
           { k: "public key", v: "1,184 B", tone: "public" },
           { k: "secret key", v: "2,400 B", tone: "secret" },
@@ -124,10 +124,11 @@
         actor: "Issuer",
         detail:
           "The artifact, its signature and the public key travel together — through a registry, a certificate, or a transparency log. The verifier needs all three, plus the algorithm identifier.",
-        msg: { label: "artifact + signature + public key", bytes: 3309, dir: "right" },
+        msg: { label: "signature + public key · artifact excluded", bytes: 5261, dir: "right" },
         state: [
-          { k: "artifact", v: "unchanged", tone: "neutral" },
+          { k: "artifact", v: "size excluded", tone: "neutral" },
           { k: "signature", v: "3,309 B", tone: "public" },
+          { k: "public key", v: "1,952 B", tone: "public" },
         ],
         note: "Algorithm and key identifiers are part of the trust decision. Never infer them from key size.",
       },
@@ -152,25 +153,25 @@
     ],
     hybrid: [
       {
-        title: "Classical exchange",
-        actor: "Both",
+        title: "Client key shares",
+        actor: "Client",
         detail:
-          "Client and server run X25519. Each contributes an ephemeral key; both derive a 32-byte classical secret. This half is what a quantum computer would break.",
-        msg: { label: "X25519 shares", bytes: 64, dir: "both" },
-        state: [{ k: "k_classical", v: "32 B", tone: "secret" }],
-        note: "X25519 is fast and well understood. It is not the problem; its assumption is.",
+          "The client sends its 32-byte X25519 ephemeral share and its 1,184-byte ML-KEM-768 encapsulation key. In TLS, the client—not the server—supplies the ML-KEM public key.",
+        msg: { label: "X25519 share + ML-KEM encapsulation key", bytes: 1216, dir: "right" },
+        state: [{ k: "client share", v: "1,216 B — public", tone: "public" }],
+        note: "RFC 10024 defines the X25519MLKEM768 client share as 1,216 bytes before TLS record framing.",
       },
       {
-        title: "Post-quantum exchange",
-        actor: "Both",
+        title: "Server key shares",
+        actor: "Server",
         detail:
-          "In parallel, the client encapsulates to the server's ML-KEM-768 key and sends a 1,088-byte ciphertext. Both derive a second 32-byte secret that a quantum computer cannot recover.",
-        msg: { label: "ML-KEM ciphertext", bytes: 1088, dir: "right" },
+          "The server returns its 32-byte X25519 share and a 1,088-byte ML-KEM ciphertext encapsulated to the client's key. Both sides can now derive the classical and post-quantum secrets.",
+        msg: { label: "X25519 share + ML-KEM ciphertext", bytes: 1120, dir: "left" },
         state: [
           { k: "k_classical", v: "32 B", tone: "secret" },
           { k: "k_post_quantum", v: "32 B", tone: "secret" },
         ],
-        note: "This is the extra 2.3 KB on the wire. It buys a second, independent lock.",
+        note: "The two raw shares total 2,336 bytes: 1,216 from the client and 1,120 from the server.",
       },
       {
         title: "Combine",
@@ -270,11 +271,10 @@
 </script>
 
 <div class="lab" class:hybrid-mode={mode === "hybrid"} class:sig-mode={mode === "sig"}>
-  <div class="tabs" role="tablist" aria-label="Protocol walkthrough">
+  <div class="tabs" role="group" aria-label="Protocol walkthrough">
     {#each modes as m}
-      <button
-        role="tab"
-        aria-selected={mode === m.id}
+      <button type="button"
+        aria-pressed={mode === m.id}
         class:on={mode === m.id}
         onclick={() => setMode(m.id)}
       >
@@ -284,9 +284,9 @@
     {/each}
   </div>
 
-  <div class="timeline" aria-label="Steps">
+  <div class="timeline" role="group" aria-label="Steps">
     {#each steps as s, i}
-      <button class:on={i === step} class:done={i < step} onclick={() => go(i)} title={s.title}>
+      <button type="button" aria-current={i === step ? "step" : undefined} class:on={i === step} class:done={i < step} onclick={() => go(i)} title={s.title}>
         <span class="num">{String(i + 1).padStart(2, "0")}</span>
         <span class="t">{s.title}</span>
       </button>
@@ -328,7 +328,7 @@
       </div>
 
       <div class="state">
-        <p class="state-head">State on the wire</p>
+        <p class="state-head">State at this step</p>
         {#each current.state as s}
           <div class="state-row">
             <span class="state-k">{s.k}</span>
@@ -336,7 +336,7 @@
           </div>
         {/each}
         <div class="state-total">
-          <span>cumulative bytes</span>
+          <span>cumulative public bytes</span>
           <strong>{fmt(wireBytes)} B</strong>
         </div>
       </div>
@@ -344,14 +344,14 @@
 
     <div class="controls">
       <div class="ctrl-left">
-        <button class="ctl" onclick={prev} disabled={step === 0} aria-label="Previous step">←</button>
-        <button class="ctl play" onclick={() => (playing = !playing)} aria-label={playing ? "Pause" : "Play"}>
+        <button type="button" class="ctl" onclick={prev} disabled={step === 0} aria-label="Previous step">←</button>
+        <button type="button" class="ctl play" onclick={() => (playing = !playing)} disabled={step === steps.length - 1} aria-label={playing ? "Pause" : "Play"}>
           {playing ? "❚❚" : "▶"}
         </button>
-        <button class="ctl" onclick={next} disabled={step === steps.length - 1} aria-label="Next step">→</button>
+        <button type="button" class="ctl" onclick={next} disabled={step === steps.length - 1} aria-label="Next step">→</button>
         <span class="ctrl-count">{step + 1} / {steps.length}</span>
       </div>
-      <button class="reset" onclick={() => go(0)}>reset</button>
+      <button type="button" class="reset" onclick={() => go(0)}>reset</button>
     </div>
   </div>
 

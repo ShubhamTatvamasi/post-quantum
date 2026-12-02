@@ -3,7 +3,7 @@ export type AlgoStatus = "final" | "selected" | "development" | "baseline";
 
 export interface Param {
   label: string;
-  level: number;
+  level: number | null;
   publicKey: number | null;
   secretKey: number | null;
   artifact: number | null;
@@ -89,7 +89,7 @@ export const algorithms: Algorithm[] = [
       "CNSA 2.0 mandates ML-DSA-87 for national-security systems.",
     ],
     watch: [
-      "Signatures are roughly 2.4–4.6 KB, not 64 bytes. This breaks MTU-bound protocols and some certificate formats.",
+      "Signatures are roughly 2.4–4.6 kB, not 64 bytes. This breaks MTU-bound protocols and some certificate formats.",
       "Hedged signing is the default recommendation: randomness protects against fault attacks but makes signatures non-deterministic.",
       "Context strings matter. Use the protocol's domain separator; do not sign raw bytes across contexts.",
     ],
@@ -125,7 +125,7 @@ export const algorithms: Algorithm[] = [
       "Ideal as a second, independent signature alongside ML-DSA (defense in depth).",
     ],
     watch: [
-      "Signatures are 7.8–49.9 KB. They do not fit TLS handshakes or constrained devices.",
+      "Signatures are 7.9–49.9 kB. They do not fit TLS handshakes or constrained devices.",
       "Signing is slow; the 's' variants are much slower than the 'f' variants.",
       "Not in CNSA 2.0, and not a drop-in replacement for ML-DSA in latency-sensitive paths.",
     ],
@@ -200,7 +200,7 @@ export const algorithms: Algorithm[] = [
     ],
     watch: [
       "No final standard and little production deployment. Do not put it in a 2026 product roadmap as a primary.",
-      "Public keys and ciphertexts are 2–14 KB: much larger than ML-KEM.",
+      "Public keys and ciphertexts are 2–14 kB: much larger than ML-KEM.",
       "Code-based schemes have a long cryptanalytic history, but implementation and side-channel work is immature.",
     ],
     params: [
@@ -240,7 +240,7 @@ export const algorithms: Algorithm[] = [
       "HSS and XMSS^MT are excluded from CNSA 2.0.",
     ],
     params: [
-      { label: "LMS / XMSS", level: 1, publicKey: null, secretKey: null, artifact: null, artifactLabel: "—", note: "Sizes vary by tree height and parameter set." },
+      { label: "LMS / XMSS", level: null, publicKey: null, secretKey: null, artifact: null, artifactLabel: "—", note: "Sizes and security categories vary by tree height and parameter set." },
     ],
     speed: "varies",
     useCases: ["Firmware signing", "Secure boot", "Software updates", "Long-lived roots"],
@@ -253,7 +253,7 @@ export const algorithms: Algorithm[] = [
     id: "x25519mlkem768",
     name: "X25519MLKEM768",
     aka: "Hybrid TLS group · codepoint 4588",
-    standard: "TLS 1.3 · IETF draft",
+    standard: "RFC 10024 · TLS 1.3",
     kind: "hybrid",
     family: "ECDH + ML-KEM",
     status: "final",
@@ -270,7 +270,7 @@ export const algorithms: Algorithm[] = [
     ],
     watch: [
       "Protects confidentiality, not authentication: the certificate is still classical.",
-      "Adds about 2.3 KB to the handshake; watch initial congestion windows and MTU.",
+      "Adds about 2.3 kB to the handshake; watch initial congestion windows and MTU.",
       "Client-to-edge support is not edge-to-origin support. Verify both legs.",
     ],
     params: [
@@ -281,7 +281,7 @@ export const algorithms: Algorithm[] = [
     useCases: ["HTTPS", "gRPC", "Service mesh", "Any TLS 1.3 terminator"],
     accent: "kem",
     sources: [
-      { label: "IETF TLS ML-KEM draft", href: "https://datatracker.ietf.org/doc/draft-ietf-tls-mlkem/" },
+      { label: "RFC 10024 · PQ/T hybrid key agreement for TLS 1.3", href: "https://www.rfc-editor.org/rfc/rfc10024" },
     ],
   },
 ];
@@ -297,6 +297,6 @@ export const algoById = Object.fromEntries(algorithms.map((a) => [a.id, a]));
 
 export function fmtBytes(n: number | null): string {
   if (n === null) return "—";
-  if (n >= 1024) return `${(n / 1024).toFixed(n % 1024 === 0 ? 0 : 1)} KB`;
+  if (n >= 1000) return `${(n / 1000).toFixed(n % 1000 === 0 ? 0 : 1)} kB`;
   return `${n} B`;
 }

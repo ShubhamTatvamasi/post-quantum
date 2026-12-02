@@ -21,7 +21,7 @@ export const nav = [
   { href: "/algorithms/", label: "Algorithms", note: "the NIST shelf" },
   { href: "/lab/", label: "Lab", note: "run a handshake" },
   { href: "/planner/", label: "Planner", note: "your deadline" },
-  { href: "/timeline/", label: "Timeline", note: "2024 → 2035" },
+  { href: "/timeline/", label: "Timeline", note: "1994 → 2035" },
 ];
 
 export const learn = [

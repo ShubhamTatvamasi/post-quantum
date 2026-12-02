@@ -1,11 +1,10 @@
 <script lang="ts">
   import { glossary, glossaryGroups } from "@/data/glossary";
+  import { slugify } from "@/lib/slug";
+  import { onMount, tick } from "svelte";
 
   let query = $state("");
   let group = $state<string>("All");
-
-  const slug = (t: string) =>
-    t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
   const filtered = $derived(
     glossary.filter((t) => {
@@ -18,22 +17,42 @@
       return matches && (group === "All" || t.group === group);
     }),
   );
+
+  async function syncHash() {
+    const id = location.hash.slice(1);
+    const term = glossary.find((item) => slugify(item.term) === id);
+    if (!term) return;
+    if (!filtered.includes(term)) {
+      query = "";
+      group = "All";
+    }
+    await tick();
+    const element = document.getElementById(id);
+    element?.focus({ preventScroll: true });
+    element?.scrollIntoView({ block: "start" });
+  }
+
+  onMount(() => {
+    void syncHash();
+  });
 </script>
+
+<svelte:window onhashchange={syncHash} />
 
 <div class="glossary">
   <div class="controls">
     <div class="search">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16 16l5 5"></path></svg>
-      <input bind:value={query} placeholder="Search terms…" aria-label="Search glossary" spellcheck="false" />
-      {#if query}<button onclick={() => (query = "")} aria-label="Clear">×</button>{/if}
+      <input type="search" bind:value={query} placeholder="Search terms…" aria-label="Search glossary" spellcheck="false" />
+      {#if query}<button type="button" onclick={() => (query = "")} aria-label="Clear">×</button>{/if}
     </div>
-    <span class="count">{filtered.length} terms</span>
+    <span class="count" role="status" aria-live="polite">{filtered.length} terms</span>
   </div>
 
   <div class="groups" role="group" aria-label="Filter by group">
-    <button class:on={group === "All"} onclick={() => (group = "All")}>All</button>
+    <button type="button" aria-pressed={group === "All"} class:on={group === "All"} onclick={() => (group = "All")}>All</button>
     {#each glossaryGroups as g}
-      <button class:on={group === g} onclick={() => (group = g)}>{g}</button>
+      <button type="button" aria-pressed={group === g} class:on={group === g} onclick={() => (group = g)}>{g}</button>
     {/each}
   </div>
 
@@ -42,9 +61,9 @@
   {:else}
     <div class="terms">
       {#each filtered as t}
-        <article class="term" id={slug(t.term)}>
+        <article class="term" id={slugify(t.term)} aria-labelledby={`${slugify(t.term)}-title`} tabindex="-1">
           <div class="term-head">
-            <h3>{t.term}</h3>
+            <h3 id={`${slugify(t.term)}-title`}>{t.term}</h3>
             <span class="g">{t.group}</span>
           </div>
           <p class="short">{t.short}</p>

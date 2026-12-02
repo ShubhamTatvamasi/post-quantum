@@ -8,13 +8,12 @@
   let migration = $state(4);
   let qday = $state(2035);
 
-  const horizon = $derived(Math.max(2060, now + shelf + 6, qday + 6));
+  const migrationEnds = $derived(now + migration);
+  const dataEnds = $derived(migrationEnds + shelf);
+  const horizon = $derived(Math.max(2060, dataEnds + 6, qday + 6));
   const start = now;
   const span = $derived(horizon - start);
   const pct = (year: number) => ((year - start) / span) * 100;
-
-  const dataEnds = $derived(now + shelf);
-  const migrationEnds = $derived(now + migration);
   const zYears = $derived(qday - now);
   const margin = $derived(zYears - (shelf + migration));
   const exposed = $derived(margin < 0);
@@ -26,7 +25,7 @@
           label: "Exposed",
           cls: "bad",
           head: `${Math.abs(margin)} year${Math.abs(margin) === 1 ? "" : "s"} late`,
-          body: "Data recorded today stays sensitive past the estimated Q-day. Any classical key exchange protecting it is already a liability.",
+          body: "Data recorded before migration completes can remain sensitive past the estimated Q-day. Classical key exchange used during that overlap is a liability.",
         }
       : tight
         ? {
@@ -144,14 +143,14 @@
         <p class="hint-label">Presets</p>
         <div class="pill-row">
           {#each presets as p}
-            <button class="preset" onclick={() => applyPreset(p.shelf, p.migration)}>{p.label}</button>
+            <button type="button" class="preset" onclick={() => applyPreset(p.shelf, p.migration)}>{p.label}</button>
           {/each}
         </div>
       </div>
     </div>
 
     <div class="result">
-      <div class={`verdict ${verdict.cls}`}>
+      <div class={`verdict ${verdict.cls}`} role="status" aria-live="polite" aria-atomic="true">
         <div class="verdict-top">
           <span class="verdict-label">{verdict.label}</span>
           <span class="verdict-head">{verdict.head}</span>
@@ -175,7 +174,7 @@
               <span>must stay secret</span>
             </div>
             {#if exposed}
-              <div class="tl-exposed" style={`left:${pct(qday)}%;width:${pct(dataEnds) - pct(qday)}%`}>
+              <div class="tl-exposed" style={`left:${pct(qday)}%;width:${Math.max(0, pct(dataEnds) - pct(qday))}%`}>
                 <span>exposed</span>
               </div>
             {/if}

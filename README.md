@@ -8,7 +8,7 @@ that carry them, and every place in the stack that has to change.
 **Live:** <https://shubhamtatvamasi.com/post-quantum/>  
 **Repository:** <https://github.com/ShubhamTatvamasi/post-quantum>
 
-Built with **Astro 5 + Svelte 5**. Static output, no runtime, no analytics, no external
+Built with **Astro 7 + Svelte 5**. Static output, no server runtime, no analytics, no external
 fonts. Deployed by **GitHub Actions** to **GitHub Pages**.
 
 ---
@@ -58,15 +58,16 @@ npm run build        # runs astro check, then builds to dist/
 npm run preview
 ```
 
-Node 22+ is recommended.
+Node 22.23.4+ is required (Node 24 is used in CI and recommended locally).
 
 ---
 
 ## Deployment
 
-The workflow is `.github/workflows/deploy.yml`. It runs on every push to `main`, builds
-the site, uploads `dist/` as a Pages artifact, and deploys it to
-**<https://shubhamtatvamasi.com/post-quantum/>**.
+The workflow is `.github/workflows/deploy.yml`. It verifies pull requests and every push to
+`main`. Main pushes and manual runs also upload `dist/` as a Pages artifact and deploy it to
+**<https://shubhamtatvamasi.com/post-quantum/>**. Deployment credentials are scoped only to
+the deploy job.
 
 ### How this deployment is configured
 
@@ -194,7 +195,8 @@ Add a `{ tag, q, a }` object to `reviewCards` in `src/data/learn.ts`. Keep each 
 ```
 .github/workflows/deploy.yml   CI → GitHub Pages
 astro.config.mjs               base path inference, sitemap, alias
-public/                        favicon, OG image, robots, .nojekyll
+public/                        favicon, OG image, .nojekyll
+scripts/verify-build.mjs       generated-site link, fragment, and sitemap checks
 src/
   components/                  Astro chrome + Svelte islands
     EcosystemAtlas.svelte      filterable map + detail drawer
@@ -202,15 +204,15 @@ src/
     CryptoLab.svelte           step-through protocol walkthrough
     Planner.svelte             Mosca inequality + checklist
     TimelineExplorer.svelte    axis + filtered event list
-    PacketBudget.svelte        what fits in a datagram
-    Search.svelte              ⌘K command palette
+    PacketBudget.svelte        transport-specific payload budgets
+    Search.svelte              lazy-loaded ⌘K command palette
     GlossaryFilter.svelte      term search
     Review.svelte              flashcards
     HeroVisual.svelte          the two-futures hero
   data/                        all editable content
   layouts/Base.astro           head, nav, footer, theme, scroll progress
   lib/                         site config, taxonomy, search index, icons
-  pages/                       routes
+  pages/                       routes, including generated robots.txt
   styles/global.css            design tokens, layout, print
 ```
 
@@ -229,8 +231,10 @@ src/
   requests.
 - **Motion** is limited to handshakes, packets and reveals, and is disabled under
   `prefers-reduced-motion`.
-- **Accessibility**: skip link, focus-visible rings, ARIA labels on interactive islands,
-  keyboard navigation in the search palette, review cards and lab.
+- **Accessibility**: skip link, focus-visible rings, focus-contained dialogs with focus
+  restoration, and keyboard navigation in the search palette, review cards and lab.
+- **Search on demand**: the small palette hydrates at idle; the full search corpus loads only
+  when search is first opened.
 - **No cookies, no tracking, no third-party scripts.**
 
 ---
@@ -238,13 +242,18 @@ src/
 ## Verification before publishing
 
 ```bash
-npm run build
+npm test               # type-check, build, and verify all local links and fragments
 ```
+
+For a faster iteration loop, run `npm run build` followed by `npm run verify`. The build
+verifier checks every generated HTML page for missing local targets, broken fragments,
+duplicate IDs, required deployment files, and the configured sitemap URL in both robots.txt
+and the sitemap index.
 
 Then spot-check the things that break most often:
 
 - [ ] `dist/404.html` exists (GitHub Pages needs it at the root)
-- [ ] `dist/sitemap-index.xml` exists and uses the right domain
+- [ ] `dist/sitemap-index.xml` and `dist/robots.txt` use the right domain and base path
 - [ ] `/post-quantum/` loads with assets under `/post-quantum/_astro/`
 - [ ] `openssl` / `ssh` commands in the atlas are still accurate
 - [ ] the edition string and "verified" date are current
@@ -255,9 +264,9 @@ Then spot-check the things that break most often:
 
 The guide is built from primary sources: NIST FIPS 203/204/205, SP 800-208, NIST IR 8547
 and IR 8610, NSA CNSA 2.0, UK NCSC guidance, the EU NIS Cooperation Group roadmap, IETF
-RFCs and drafts (TLS ML-KEM, RFC 10042, RFC 9370, RFC 9980), GSMA PQTN material, and
+RFCs and drafts (RFC 10024, RFC 10042, RFC 9370, RFC 9980), GSMA PQTN material, and
 vendor documentation for OpenSSH, OpenSSL, cloud KMS, HSMs and network equipment.
-Deployment claims were checked in November 2026.
+Deployment claims were checked in December 2026.
 
 This is an independent guide. It is not affiliated with NIST, NSA or any vendor, and it is
 not legal or compliance advice.
