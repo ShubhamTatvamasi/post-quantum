@@ -120,27 +120,38 @@
   <div class="chart" role="list" aria-label="Bar chart comparing byte sizes">
     {#each rows as row (row.id)}
       <div class="row" role="listitem">
-        <div class="row-label">
-          <span class="row-name">{row.label}</span>
-          <span class="row-sub">{row.sub}</span>
-        </div>
-        <div class="track">
-          {#if row.href}
-            <a href={row.href} class="fill" style={`width:${(row.value / max) * 100}%;background:${row.color}`} aria-label={`${row.label}: ${fmtInt(row.value)} bytes`}></a>
-          {:else}
-            <span class="fill fill-base" style={`width:${(row.value / max) * 100}%`}></span>
-          {/if}
-        </div>
-        <div class="row-val">{fmtInt(row.value)}<span> B</span></div>
-        <div class="row-level">
-          {#if row.level}
-            <span title={`NIST category ${row.level}`}>L{row.level}</span>
-          {:else}
-            <span class="dash">—</span>
-          {/if}
-        </div>
+        <svelte:element
+          this={row.href ? "a" : "div"}
+          class="row-content"
+          class:is-linked={row.href !== null}
+          href={row.href ?? undefined}
+          aria-label={row.href ? `${row.label}, ${row.sub}: ${fmtInt(row.value)} bytes` : undefined}
+        >
+          <div class="row-label">
+            <span class="row-name">{row.label}</span>
+            <span class="row-sub">{row.sub}</span>
+          </div>
+          <div class="track">
+            <span class:fill-base={!row.href} class="fill" style={`width:${(row.value / max) * 100}%;background:${row.href ? row.color : "var(--faint)"}`}></span>
+          </div>
+          <div class="row-val">{fmtInt(row.value)}<span> B</span></div>
+          <div class="row-level">
+            {#if row.level}
+              <span title={`NIST category ${row.level}`}>L{row.level}</span>
+            {:else}
+              <span class="dash">—</span>
+            {/if}
+          </div>
+        </svelte:element>
       </div>
     {/each}
+    {#if rows.length === 0}
+      <div class="row" role="listitem">
+        <p class="chart-empty" role="status">
+          No byte sizes to display. The selected {metric === "publicKey" ? "public key" : metric === "secretKey" ? "secret key" : "ciphertext / signature"} metric is unavailable or not applicable for {filter === "other" ? "hybrid and stateful algorithms" : "this algorithm family"}. Choose another metric or family.
+        </p>
+      </div>
+    {/if}
   </div>
 
   <div class="chart-foot">
@@ -234,13 +245,19 @@
     border-radius: 10px;
     background: var(--panel);
   }
-  .row {
+  .row-content {
     display: grid;
     grid-template-columns: 190px 1fr 78px 30px;
     align-items: center;
     gap: 10px;
-    min-height: 30px;
+    min-height: 44px;
+    border-radius: 4px;
+    color: inherit;
+    text-decoration: none;
   }
+  .row-content.is-linked:hover { text-decoration: none; }
+  .row-content.is-linked:hover .fill { opacity: 1; }
+  .row-content.is-linked:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
   .row-label { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
   .row-name {
     font-family: var(--mono);
@@ -266,6 +283,14 @@
   }
   .fill:hover { opacity: 1; }
   .fill-base { background: var(--faint); opacity: 0.4; }
+  .chart-empty {
+    margin: 0;
+    padding: 18px 8px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: center;
+  }
   .row-val {
     font-family: var(--mono);
     font-size: 10.5px;
@@ -366,7 +391,7 @@
     .controls { flex-direction: column; align-items: stretch; gap: 12px; }
     .control-row { flex-direction: column; align-items: flex-start; gap: 5px; }
     .seg { flex-wrap: wrap; }
-    .row { grid-template-columns: 110px 1fr 62px 24px; gap: 6px; }
+    .row-content { grid-template-columns: 110px 1fr 62px 24px; gap: 6px; }
     .row-sub { display: none; }
     .row-val { font-size: 9px; }
     .chart { padding: 12px; }

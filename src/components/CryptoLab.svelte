@@ -286,12 +286,14 @@
 
   <div class="timeline" role="group" aria-label="Steps">
     {#each steps as s, i}
-      <button type="button" aria-current={i === step ? "step" : undefined} class:on={i === step} class:done={i < step} onclick={() => go(i)} title={s.title}>
+      <button type="button" aria-current={i === step ? "step" : undefined} class:on={i === step} class:done={i < step} onclick={() => go(i)} title={s.title} aria-label={`Step ${i + 1}: ${s.title}`}>
         <span class="num">{String(i + 1).padStart(2, "0")}</span>
         <span class="t">{s.title}</span>
       </button>
     {/each}
   </div>
+
+  <span class="sr-only" role="status" aria-live="polite" aria-atomic="true">Step {step + 1} of {steps.length}: {current.title}</span>
 
   <div class="stage">
     <div class="actors">
@@ -303,7 +305,12 @@
         {#if current.msg}
           <span class="pipe-label">{current.msg.label}</span>
           <span class="pipe-line" class:left={current.msg.dir === "left"} class:both={current.msg.dir === "both"}>
-            <span class="pulse"></span>
+            {#if current.msg.dir === "both"}
+              <span class="pulse pulse-forward"></span>
+              <span class="pulse pulse-back"></span>
+            {:else}
+              <span class="pulse"></span>
+            {/if}
           </span>
           {#if current.msg.bytes > 0}
             <span class="pipe-bytes">{fmt(current.msg.bytes)} B</span>
@@ -474,14 +481,15 @@
   .pulse {
     position: absolute;
     top: -2.5px;
+    left: 0;
     width: 6px;
     height: 6px;
     border-radius: 50%;
     background: var(--mode);
     animation: travel 1.7s linear infinite;
   }
-  .pipe-line.both .pulse { animation-name: travel-back; }
-  .pipe-line.left .pulse { animation-name: travel-back; }
+  .pipe-line.left .pulse,
+  .pipe-line.both .pulse-back { animation-name: travel-back; }
   @keyframes travel {
     from { left: 0; opacity: 0; }
     10% { opacity: 1; }
@@ -493,6 +501,11 @@
     10% { opacity: 1; }
     90% { opacity: 1; }
     to { left: 0; opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pulse { animation: none; }
+    .pipe-line.left .pulse,
+    .pipe-line.both .pulse-back { left: calc(100% - 6px); }
   }
   .pipe-idle { font-family: var(--mono); font-size: 8.5px; color: var(--faint); margin-bottom: 6px; }
   .stage-body {

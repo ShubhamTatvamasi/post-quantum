@@ -1,10 +1,13 @@
 <script lang="ts">
   import { icons } from "@/lib/icons";
+  import { currentYear } from "@/lib/site";
 
-  let year = $state(2026);
+  const minYear = currentYear;
+  const maxYear = 2040;
+  let year = $state(minYear);
   const qday = 2034;
   const broken = $derived(year >= qday);
-  const progress = $derived((year - 2026) / (2040 - 2026));
+  const progress = $derived((year - minYear) / (maxYear - minYear));
   const archive = $derived(Math.round(120 + progress * 1180));
 
   function advance() {
@@ -27,19 +30,19 @@
   <div class="slider-wrap">
     <input
       type="range"
-      min="2026"
-      max="2040"
+      min={minYear}
+      max={maxYear}
       step="1"
       bind:value={year}
       aria-label="Year"
     />
-    <span class="qmark" style={`left: ${((qday - 2026) / 14) * 100}%`}>
+    <span class="qmark" style={`left: ${((qday - minYear) / (maxYear - minYear)) * 100}%`}>
       <span>Q-day · {qday}</span>
     </span>
     <div class="slider-ends">
-      <span>2026</span>
+      <span>{minYear}</span>
       <button type="button" onclick={advance} class="advance">jump to Q-day →</button>
-      <span>2040</span>
+      <span>{maxYear}</span>
     </div>
   </div>
 

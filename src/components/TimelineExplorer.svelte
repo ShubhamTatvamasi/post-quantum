@@ -1,6 +1,7 @@
 <script lang="ts">
   import { timeline, timelineEventId, kindMeta, type EventKind } from "@/data/timeline";
   import { onMount, tick } from "svelte";
+  import { currentYear } from "@/lib/site";
 
   let kind = $state<EventKind | "all">("all");
 
@@ -50,12 +51,11 @@
         <span class="decade" style={`left:${pct(d)}%`}>{d}</span>
         <span class="year-tick" style={`left:${pct(d)}%`}></span>
       {/each}
-      <span class="now" style={`left:${pct(2026)}%`}><span>now</span></span>
+      <span class="now" style={`left:${pct(currentYear)}%`}><span>now</span></span>
       {#each filtered as e}
         <span
           class="dot"
           style={`left:${pct(e.year)}%;background:${kindMeta[e.kind].color}`}
-          title={`${e.year}: ${e.title}`}
           aria-hidden="true"
         ></span>
       {/each}

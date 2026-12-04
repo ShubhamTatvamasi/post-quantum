@@ -33,8 +33,12 @@
 
   function show(trigger?: HTMLElement) {
     if (open || document.querySelector('[aria-modal="true"]')) return;
-    returnFocus =
-      trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    const activeElement = document.activeElement;
+    const activeIsUseful =
+      activeElement instanceof HTMLElement &&
+      activeElement !== document.body &&
+      activeElement !== document.documentElement;
+    returnFocus = trigger ?? (activeIsUseful ? activeElement : document.getElementById("main"));
     open = true;
     query = "";
     active = 0;
@@ -48,19 +52,34 @@
     open = false;
     if (restoreFocus) {
       tick().then(() => {
-        if (target?.isConnected) target.focus();
+        if (target?.isConnected) target.focus({ preventScroll: true });
       });
     }
   }
 
   function go(item: SearchItem | undefined) {
     if (!item) return;
-    const previous = window.location.href;
-    close(false);
-    window.location.href = url(item.href);
-    if (window.location.href === previous) {
+    const destination = new URL(url(item.href), window.location.href);
+    const sameDocument =
+      destination.pathname === window.location.pathname &&
+      destination.search === window.location.search;
+    const sameLocation = destination.href === window.location.href;
+    close(sameDocument);
+    if (!sameLocation) window.location.href = destination.href;
+    if (sameDocument) {
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     }
+  }
+
+  function chooseQuery(value: string) {
+    query = value;
+    active = 0;
+    void tick().then(() => inputEl?.focus());
+  }
+
+  async function retryLoad() {
+    await loadSearch();
+    if (searchModule) inputEl?.focus();
   }
 
   function onKey(e: KeyboardEvent) {
@@ -81,7 +100,13 @@
     if (e.key === "Escape") {
       e.preventDefault();
       close();
-    } else if (e.key === "ArrowDown") {
+      return;
+    }
+    if (e.target !== inputEl) {
+      trapFocus(e, dialogEl);
+      return;
+    }
+    if (e.key === "ArrowDown") {
       e.preventDefault();
       active = Math.min(active + 1, Math.max(results.length - 1, 0));
     } else if (e.key === "ArrowUp") {
@@ -167,14 +192,19 @@
           placeholder="Search domains, algorithms, terms…"
           aria-label="Search query"
           role="combobox"
-          aria-expanded="true"
+          aria-expanded={query.trim() !== "" && results.length > 0}
           aria-autocomplete="list"
           aria-controls={query.trim() && results.length ? "search-results" : undefined}
           aria-activedescendant={query.trim() && results[active] ? `sr-${active}` : undefined}
           autocomplete="off"
           spellcheck="false"
         />
-        <kbd>esc</kbd>
+        <kbd aria-hidden="true">esc</kbd>
+        <button type="button" class="close" aria-label="Close search" title="Close search" onclick={() => close()}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"></path>
+          </svg>
+        </button>
       </div>
 
       <div class="results">
@@ -183,7 +213,7 @@
             <p class="hint-title">Try a domain, a standard, or a question</p>
             <div class="chips">
               {#each ["SSH", "backups", "ML-KEM", "DNSSEC", "CNSA 2.0", "passkeys", "harvest now"] as chip}
-                <button type="button" onclick={() => { query = chip; active = 0; }}>{chip}</button>
+                <button type="button" onclick={() => chooseQuery(chip)}>{chip}</button>
               {/each}
             </div>
             <div class="hint-keys">
@@ -199,7 +229,7 @@
         {:else if loadFailed}
           <div class="empty" role="alert">
             <p>Search could not be loaded.</p>
-            <button type="button" class="retry" onclick={() => void loadSearch()}>Try again</button>
+            <button type="button" class="retry" onclick={() => void retryLoad()}>Try again</button>
           </div>
         {:else if results.length === 0}
           <div class="empty">
@@ -297,6 +327,27 @@
     font-family: var(--sans);
   }
   input::placeholder { color: var(--faint); }
+  input:focus-visible {
+    outline: 2px solid var(--kem);
+    outline-offset: 5px;
+    border-radius: 2px;
+  }
+  .close {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    margin-block: -4px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--faint);
+  }
+  .close:hover {
+    background: var(--panel-2);
+    color: var(--text);
+  }
   kbd {
     font-family: var(--mono);
     font-size: 10px;

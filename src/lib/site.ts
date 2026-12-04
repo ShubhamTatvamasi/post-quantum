@@ -10,6 +10,9 @@ export const site = {
   repo: "https://github.com/ShubhamTatvamasi/post-quantum",
 };
 
+// Reference year for edition-specific timelines; update alongside site.updated/edition.
+export const currentYear = 2026;
+
 export function url(path = "/"): string {
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   if (path === "/") return `${base}/`;

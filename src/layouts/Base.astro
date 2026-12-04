@@ -147,13 +147,13 @@ const ogImage = new URL(url("/og.png"), Astro.site ?? "https://shubhamtatvamasi.
           const p = max > 0 ? Math.min(1, h.scrollTop / max) : 0;
           if (line) line.style.transform = `scaleX(${p})`;
         };
-        addEventListener(
-          "scroll",
-          () => {
-            if (!raf) raf = requestAnimationFrame(update);
-          },
-          { passive: true },
-        );
+        const scheduleUpdate = () => {
+          if (!raf) raf = requestAnimationFrame(update);
+        };
+        addEventListener("scroll", scheduleUpdate, { passive: true });
+        addEventListener("resize", scheduleUpdate, { passive: true });
+        const resizeObserver = new ResizeObserver(scheduleUpdate);
+        resizeObserver.observe(document.body);
         update();
       })();
     </script>

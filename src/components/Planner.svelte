@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { domains, domainBySlug } from "@/data/domains";
-  import { url } from "@/lib/site";
+  import { currentYear, url } from "@/lib/site";
 
-  const now = 2026;
+  const now = currentYear;
   let shelf = $state(10);
   let migration = $state(4);
   let qday = $state(2035);

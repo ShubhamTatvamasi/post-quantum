@@ -52,22 +52,45 @@
     1: { label: "Watch", cls: "u1" },
   };
 
+  function isUsefulReturnTarget(target: Element | null): target is HTMLElement {
+    return (
+      target instanceof HTMLElement &&
+      target !== document.body &&
+      target !== document.documentElement
+    );
+  }
+
+  function domainCardFor(d: Domain | null) {
+    if (!d) return null;
+    return (
+      Array.from(document.querySelectorAll<HTMLElement>(".dcard")).find(
+        (card) => card.dataset.domain === d.slug,
+      ) ?? null
+    );
+  }
+
   function open(d: Domain, event?: MouseEvent) {
     if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
     event?.preventDefault();
-    if (!selected && document.activeElement instanceof HTMLElement) {
-      returnFocus = document.activeElement;
+    if (!selected) {
+      const active = document.activeElement;
+      returnFocus = event && isUsefulReturnTarget(active) ? active : null;
     }
     selected = d;
     history.replaceState(null, "", `#${d.slug}`);
   }
   function close() {
-    const target = returnFocus ?? filterInputEl;
+    const closing = selected;
+    const savedFocus = returnFocus;
     returnFocus = null;
     selected = null;
     history.replaceState(null, "", location.pathname + location.search);
     tick().then(() => {
-      if (target?.isConnected) target.focus();
+      const target =
+        isUsefulReturnTarget(savedFocus) && savedFocus.isConnected
+          ? savedFocus
+          : (domainCardFor(closing) ?? filterInputEl);
+      target?.focus();
     });
   }
   function onKey(e: KeyboardEvent) {
@@ -184,7 +207,7 @@
 
         <div class="cards">
           {#each group.items as d}
-            <a class="dcard" href={url(`/atlas/${d.slug}/`)} aria-haspopup="dialog" onclick={(event) => open(d, event)}>
+            <a class="dcard" data-domain={d.slug} href={url(`/atlas/${d.slug}/`)} aria-haspopup="dialog" onclick={(event) => open(d, event)}>
               <span class="dcard-top">
                 <span class="glyph" style={`color:${group.color}`}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

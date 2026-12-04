@@ -9,7 +9,7 @@
   let revealed = $state(false);
   let known = $state(0);
   let again = $state(0);
-  let cardEl = $state<HTMLDivElement | null>(null);
+  let cardEl = $state<HTMLButtonElement | null>(null);
   let summaryEl = $state<HTMLHeadingElement | null>(null);
 
   const current = $derived(order[pos] !== undefined ? reviewCards[order[pos]] : null);
@@ -68,18 +68,15 @@
     tick().then(() => cardEl?.focus());
   }
 
-  function onCardKey(e: KeyboardEvent) {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (!revealed) reveal();
-    else if (e.key === "Enter") next(true);
-  }
-
   function onKey(e: KeyboardEvent) {
     if (e.defaultPrevented || !current || document.querySelector('[aria-modal="true"]')) return;
-    const target = e.target as HTMLElement | null;
-    if (target?.closest("input, textarea, select, button, a, [role=button], [contenteditable=true]")) {
+    const target = e.target;
+    if (
+      target instanceof Element &&
+      target.closest(
+        'input, textarea, select, button, a, summary, [role=button], [role=link], [contenteditable]:not([contenteditable="false"])',
+      )
+    ) {
       return;
     }
     if (e.key === " " && !revealed) {
@@ -128,25 +125,29 @@
       </div>
     </div>
   {:else if current}
-    <div
-      class="card"
-      class:revealed
-      bind:this={cardEl}
-      role="button"
-      tabindex="0"
-      onclick={reveal}
-      onkeydown={onCardKey}
-    >
-      <div class="card-top">
-        <span class="card-tag">{current.tag}</span>
-        <span class="card-count">{pos + 1} / {order.length}</span>
-      </div>
-      <p class="question">{current.q}</p>
-      <div class="answer">
+    <div class="card" class:revealed>
+      <button
+        type="button"
+        class="card-reveal"
+        bind:this={cardEl}
+        aria-expanded={revealed}
+        aria-controls="review-answer"
+        onclick={reveal}
+      >
+        <span class="card-top">
+          <span class="card-tag">{current.tag}</span>
+          <span class="card-count">{pos + 1} / {order.length}</span>
+        </span>
+        <span class="question">{current.q}</span>
+        {#if !revealed}
+          <span class="answer">
+            <span class="hint">Click, or press space, to reveal.</span>
+          </span>
+        {/if}
+      </button>
+      <div id="review-answer" class:answer={revealed} aria-live="polite" aria-atomic="true">
         {#if revealed}
           <p>{current.a}</p>
-        {:else}
-          <p class="hint">Click, or press space, to reveal.</p>
         {/if}
       </div>
     </div>
@@ -195,12 +196,26 @@
     border: 1px solid var(--line);
     border-radius: 14px;
     background: var(--panel);
-    cursor: pointer;
     transition: border-color 0.2s;
   }
   .card:hover { border-color: var(--line-strong); }
-  .card:focus-visible { outline: 2px solid var(--kem); outline-offset: 3px; }
+  .card:has(.card-reveal:focus-visible) { outline: 2px solid var(--kem); outline-offset: 3px; }
   .card.revealed { border-color: color-mix(in oklab, var(--kem) 30%, var(--line)); }
+  .card-reveal {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .card-reveal:focus-visible { outline: none; }
   .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 26px; }
   .card-tag { font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--kem); }
   .card-count { font-family: var(--mono); font-size: 9px; color: var(--faint); }
@@ -219,7 +234,7 @@
     border-top: 1px solid var(--line);
   }
   .answer p { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--text-soft); max-width: 68ch; }
-  .answer .hint { color: var(--faint); font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.04em; }
+  .answer .hint { display: block; line-height: 1.7; color: var(--faint); font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.04em; }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
   .act {
     display: flex;
