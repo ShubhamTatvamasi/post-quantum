@@ -39,7 +39,11 @@ const learnActive = learn.some((l) => isActive(l.href));
         </summary>
         <div class="learn-panel">
           {learn.map((item) => (
-            <a href={url(item.href)}>
+            <a
+              href={url(item.href)}
+              class:list={{ active: isActive(item.href) }}
+              aria-current={isActive(item.href) ? "page" : undefined}
+            >
               <strong>{item.label}</strong>
               <span>{item.note}</span>
             </a>
@@ -72,7 +76,7 @@ const learnActive = learn.some((l) => isActive(l.href));
         <kbd aria-hidden="true">⌘K</kbd>
       </button>
       <details class="mobile-menu">
-        <summary class="icon-btn" aria-label="Open menu">
+        <summary class="icon-btn" aria-label="Site menu">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
         </summary>
         <div class="mobile-panel">
@@ -80,15 +84,56 @@ const learnActive = learn.some((l) => isActive(l.href));
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16 16l5 5"></path></svg>
             Search
           </button>
-          {nav.map((item) => <a href={url(item.href)}>{item.label}</a>)}
+          {nav.map((item) => (
+            <a
+              href={url(item.href)}
+              class:list={{ active: isActive(item.href) }}
+              aria-current={isActive(item.href) ? "page" : undefined}
+            >{item.label}</a>
+          ))}
           <div class="mobile-sep">Learn</div>
-          {learn.map((item) => <a href={url(item.href)}>{item.label}</a>)}
+          {learn.map((item) => (
+            <a
+              href={url(item.href)}
+              class:list={{ active: isActive(item.href) }}
+              aria-current={isActive(item.href) ? "page" : undefined}
+            >{item.label}</a>
+          ))}
         </div>
       </details>
     </div>
   </div>
   <div class="scroll-line" id="scroll-line"></div>
 </header>
+
+<script>
+  const menus = [...document.querySelectorAll<HTMLDetailsElement>(".nav details")];
+
+  for (const menu of menus) {
+    menu.addEventListener("toggle", () => {
+      if (!menu.open) return;
+      for (const other of menus) {
+        if (other !== menu) other.open = false;
+      }
+    });
+  }
+
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Node)) return;
+    for (const menu of menus) {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const menu = menus.find((item) => item.open);
+    if (!menu) return;
+    event.preventDefault();
+    menu.open = false;
+    menu.querySelector("summary")?.focus({ preventScroll: true });
+  });
+</script>
 
 <style>
   .nav {
@@ -192,6 +237,7 @@ const learnActive = learn.some((l) => isActive(l.href));
     text-decoration: none;
   }
   .learn-panel a:hover { background: var(--panel-2); text-decoration: none; }
+  .learn-panel a.active { background: var(--panel-2); }
   .learn-panel strong {
     display: block;
     font-size: 12.5px;
@@ -329,6 +375,7 @@ const learnActive = learn.some((l) => isActive(l.href));
     color: var(--text);
   }
   .mobile-panel a:hover { background: var(--panel-2); text-decoration: none; }
+  .mobile-panel a.active { background: var(--panel-2); color: var(--text); }
   .mobile-sep {
     padding: 0.55rem 0.65rem 0.2rem;
     font-family: var(--mono);
