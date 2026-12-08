@@ -82,23 +82,32 @@
   let persistence = $state<"loading" | "saved" | "unavailable">("loading");
 
   onMount(() => {
+    let restored = false;
     try {
       const rawV2 = localStorage.getItem("pq-plan-v2");
-      const rawV1 = localStorage.getItem("pq-plan-v1");
       if (rawV2) {
-        const saved = JSON.parse(rawV2);
-        if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
-          throw new Error("Invalid checklist");
-        }
-        checked = Object.fromEntries(
-          phases.map((phase) => [phase.id, saved[phase.id] === true]),
-        );
-      } else if (rawV1) {
-        const saved = JSON.parse(rawV1);
-        if (Array.isArray(saved)) {
+        try {
+          const saved = JSON.parse(rawV2);
+          if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
+            throw new Error("Invalid checklist");
+          }
           checked = Object.fromEntries(
-            phases.map((phase, i) => [phase.id, typeof saved[i] === "boolean" ? saved[i] : false]),
+            phases.map((phase) => [phase.id, saved[phase.id] === true]),
           );
+          restored = true;
+        } catch (_) {
+          // A malformed v2 value must not hide a valid v1 checklist.
+        }
+      }
+      if (!restored) {
+        const rawV1 = localStorage.getItem("pq-plan-v1");
+        if (rawV1) {
+          const saved = JSON.parse(rawV1);
+          if (Array.isArray(saved)) {
+            checked = Object.fromEntries(
+              phases.map((phase, i) => [phase.id, typeof saved[i] === "boolean" ? saved[i] : false]),
+            );
+          }
         }
       }
       persistence = "saved";

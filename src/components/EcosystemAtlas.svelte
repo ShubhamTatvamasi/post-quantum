@@ -16,6 +16,7 @@
   let closeButtonEl = $state<HTMLButtonElement | null>(null);
   let returnFocus: HTMLElement | null = null;
   let previousSlug: string | null = null;
+  let drawerDepth = 0;
 
   const statuses: (Status | "all")[] = [
     "all",
@@ -77,15 +78,30 @@
       const active = document.activeElement;
       returnFocus = event && isUsefulReturnTarget(active) ? active : null;
     }
+    drawerDepth += 1;
     selected = d;
-    history.pushState(null, "", `#${d.slug}`);
+    history.pushState({ pqAtlasDepth: drawerDepth }, "", `#${d.slug}`);
   }
-  function close(updateHistory = true) {
+  async function close(updateHistory = true) {
     const closing = selected;
     const savedFocus = returnFocus;
+    const depth = drawerDepth;
     returnFocus = null;
+    drawerDepth = 0;
     selected = null;
-    if (updateHistory) history.replaceState(null, "", location.pathname + location.search);
+
+    if (updateHistory && depth > 0) {
+      const navigated = new Promise<void>((resolve) => {
+        window.addEventListener("popstate", () => resolve(), { once: true });
+      });
+      history.go(-depth);
+      await navigated;
+    }
+    if (updateHistory) {
+      history.replaceState(null, "", location.pathname + location.search);
+      // A direct deep link may have been reopened while unwinding related drawers.
+      selected = null;
+    }
     tick().then(() => {
       const target =
         isUsefulReturnTarget(savedFocus) && savedFocus.isConnected
@@ -98,7 +114,7 @@
     if (e.defaultPrevented || !selected) return;
     if (e.key === "Escape") {
       e.preventDefault();
-      close();
+      void close();
     } else {
       trapFocus(e, drawerEl);
     }
@@ -131,6 +147,8 @@
   });
 
   function syncHash() {
+    const depth = history.state?.pqAtlasDepth;
+    drawerDepth = Number.isInteger(depth) && depth > 0 ? depth : 0;
     const slug = location.hash.slice(1);
     const requested = domainBySlug[slug];
     if (requested && selected?.slug !== slug) {
@@ -140,7 +158,7 @@
       }
       selected = requested;
     } else if (!requested && selected) {
-      close(false);
+      void close(false);
     }
   }
 
@@ -256,7 +274,7 @@
 {#if selected}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="drawer-backdrop" onclick={() => close()} role="presentation">
+  <div class="drawer-backdrop" onclick={() => void close()} role="presentation">
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <aside
@@ -280,7 +298,7 @@
             <h2 id="drawer-title">{selected.name}</h2>
           </div>
         </div>
-        <button type="button" bind:this={closeButtonEl} class="drawer-close" onclick={() => close()} aria-label="Close details">×</button>
+        <button type="button" bind:this={closeButtonEl} class="drawer-close" onclick={() => void close()} aria-label="Close details">×</button>
       </div>
 
       <div class="drawer-body">

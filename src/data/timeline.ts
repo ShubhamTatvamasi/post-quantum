@@ -405,9 +405,11 @@ const sourcesByTitle: Record<string, TimelineSource[]> = {
   "Legacy public-key algorithms disallowed": [nistTransition, ncsc, eu],
 };
 
+const sortableDate = (date: string) => (date.length === 4 ? `${date}-12-31` : date);
+
 export const timeline: TimelineEvent[] = events
   .map((event) => ({
     ...event,
     sources: sourcesByTitle[event.title] ?? [],
   }))
-  .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+  .sort((a, b) => sortableDate(a.date).localeCompare(sortableDate(b.date)) || a.title.localeCompare(b.title));

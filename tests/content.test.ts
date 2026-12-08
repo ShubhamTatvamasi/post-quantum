@@ -113,10 +113,20 @@ test("timeline IDs are unique, chronological and fully cited", () => {
     for (const source of event.sources) assertHttpsSource(source);
     if (index > 0) {
       const previous = timeline[index - 1];
+      const sortableDate = (date: string) => (date.length === 4 ? `${date}-12-31` : date);
+      const previousDate = sortableDate(previous.date);
+      const eventDate = sortableDate(event.date);
       assert.ok(
-        previous.date < event.date || (previous.date === event.date && previous.title <= event.title),
+        previousDate < eventDate || (previousDate === eventDate && previous.title <= event.title),
         `timeline is not sorted at ${event.title}`,
       );
     }
   }
+});
+
+test("year-only timeline events follow exact dates in that year", () => {
+  const procurement = timeline.findIndex((event) => event.date === "2027-01-01");
+  const hqc = timeline.findIndex((event) => event.title === "FIPS 207 expected; FIPS 206 still pending");
+  assert.ok(procurement >= 0 && hqc >= 0);
+  assert.ok(procurement < hqc, "January 2027 procurement must precede the year-only FIPS expectation");
 });

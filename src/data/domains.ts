@@ -35,8 +35,8 @@ export const domains: Domain[] = [
     ],
     verify: {
       lang: "shell",
-      caption: "Verify a detached firmware signature, then check the platform's second signature.",
-      code: "openssl pkeyutl -verify -pubin -inkey fw-pub.pem \\\n  -in firmware.bin -sigfile firmware.sig",
+      caption: "Hash classical RSA/ECDSA signatures; use one-shot verification for ML-DSA or SLH-DSA.",
+      code: "# RSA / ECDSA (match the signer's digest)\nopenssl dgst -sha256 -verify fw-pub.pem \\\n  -signature firmware.sig firmware.bin\n\n# ML-DSA / SLH-DSA (OpenSSL 3.5+)\nopenssl pkeyutl -verify -pubin -inkey fw-pub.pem \\\n  -in firmware.bin -sigfile firmware.sig",
     },
     reality:
       "UEFI has a defined path for hash-based signatures, but most fleets still verify RSA-2048. A post-quantum boot chain is a hardware refresh cycle, not a patch.",
