@@ -743,7 +743,9 @@ pre {
   .sidebar,
   .scroll-line,
   .next-card,
-  .hero-viz {
+  .hero-viz,
+  .backdrop,
+  .drawer-backdrop {
     display: none !important;
   }
   .section,

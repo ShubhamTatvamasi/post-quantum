@@ -24,7 +24,7 @@ fonts. Deployed by **GitHub Actions** to **GitHub Pages**.
 | `/algorithms/<id>/` | Parameters, sizes, trade-offs, code snippets, where it lands |
 | `/lab/` | Step-through ML-KEM handshake, ML-DSA signature and hybrid combiner |
 | `/planner/` | Mosca's inequality, prioritised domains and a saved checklist |
-| `/timeline/` | Standards, deployments and policy deadlines, 1994 → 2035 |
+| `/timeline/` | Standards, deployments and policy deadlines, 1994 → 2035, with primary citations |
 | `/threat/` | Shor, Grover, harvest-now-decrypt-later, and the honest uncertainty |
 | `/sizes/` | Packet-budget calculator and the full size table |
 | `/glossary/` | 48 terms with search and group filters |
@@ -65,7 +65,7 @@ Node 22.23.4+ is required (Node 24 is used in CI and recommended locally).
 ## Deployment
 
 The workflow is `.github/workflows/deploy.yml`. It verifies pull requests and every push to
-`main`. Main pushes and manual runs also upload `dist/` as a Pages artifact and deploy it to
+`main`. Main pushes and manual runs on `main` also upload `dist/` as a Pages artifact and deploy it to
 **<https://shubhamtatvamasi.com/post-quantum/>**. Deployment credentials are scoped only to
 the deploy job.
 
@@ -78,13 +78,22 @@ the deploy job.
 - Certificate: managed by GitHub Pages, HTTPS enforced
 
 No `CNAME` file is needed in this repository. GitHub Pages serves the project under
-`/post-quantum/` on the user site's custom domain.
+`/post-quantum/` on the user site's custom domain. Only `main` can deploy, including manual
+runs, and production deployments share a single concurrency lock.
+
+Crawlers read `robots.txt` at the **origin root**, not at `/post-quantum/robots.txt`. The
+project emits its local file for completeness, but the user site's root `robots.txt` must
+include `Sitemap: https://shubhamtatvamasi.com/post-quantum/sitemap-index.xml`, or the sitemap
+must be submitted directly through search-engine webmaster tools.
 
 ### First-time setup (fork or rename)
 
 1. Push the repository to GitHub.
 2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
-3. Push to `main` (or run the workflow manually).
+3. Set `SITE_URL` to the deployment origin (for example `https://owner.github.io`) in the
+   workflow environment or repository variables. Without it, canonical URLs and the sitemap
+   will continue pointing at the upstream site, which is incorrect for a fork.
+4. Push to `main` (or run the workflow manually on `main`).
 
 The base path is derived from the repository name in CI:
 
@@ -92,8 +101,9 @@ The base path is derived from the repository name in CI:
 GITHUB_REPOSITORY = "ShubhamTatvamasi/post-quantum"  →  base = "/post-quantum"
 ```
 
-So renaming the repository is enough — no config change. The special case
-`owner.github.io` is served at the domain root and is handled automatically.
+So renaming the repository updates the URL prefix automatically. The special case
+`owner.github.io` is served at the domain root and is handled automatically. Set `SITE_URL`
+separately: repository-name inference cannot determine a fork's canonical origin.
 
 ### Custom domain / subpath
 
@@ -105,8 +115,12 @@ domain.
 If you instead serve it at the root of a domain, set an explicit base:
 
 ```bash
-BASE_PATH=/ SITE_URL=https://example.com npm run build
+BASE_PATH=/ SITE_URL=https://example.com npm test
 ```
+
+`BASE_PATH` and `SITE_URL` are read again by the verifier and preview server. Export them for
+the whole shell session, or repeat them for `npm run preview`; do not build with one base and
+verify or preview with another.
 
 Or commit it in `astro.config.mjs`:
 
@@ -143,8 +157,9 @@ BASE_PATH=/your-repo npm run dev
 
 ## Editing content
 
-All facts live in typed data files, not in page markup. Change one file and every page,
-search result and flashcard updates.
+Reusable facts live in typed data files, not in page markup. Change one file and the generated
+pages, search results and flashcards update. Landing-page prose, the printable cheat sheet and
+social artwork intentionally contain some editorial summaries that must be reviewed separately.
 
 | File | Holds |
 | --- | --- |
@@ -175,6 +190,7 @@ The counts on the home page and atlas are computed automatically.
 2. Pick an existing `layer` and `glyph` from `src/lib/icons.ts`.
 3. Add related slugs that already exist.
 4. The page, atlas card, search entry and planner references are generated automatically.
+5. Review editorial count references and `public/og.svg` / `public/og.png`, which are static artwork.
 
 ### Adding an algorithm
 
@@ -196,7 +212,8 @@ Add a `{ tag, q, a }` object to `reviewCards` in `src/data/learn.ts`. Keep each 
 .github/workflows/deploy.yml   CI → GitHub Pages
 astro.config.mjs               base path inference, sitemap, alias
 public/                        favicon, OG image, .nojekyll
-scripts/verify-build.mjs       generated-site link, fragment, and sitemap checks
+scripts/verify-build.mjs       links, island assets, metadata and sitemap checks
+tests/                        unit tests for content integrity and search
 src/
   components/                  Astro chrome + Svelte islands
     EcosystemAtlas.svelte      filterable map + detail drawer
@@ -231,8 +248,9 @@ src/
   requests.
 - **Motion** is limited to handshakes, packets and reveals, and is disabled under
   `prefers-reduced-motion`.
-- **Accessibility**: skip link, focus-visible rings, focus-contained dialogs with focus
-  restoration, and keyboard navigation in the search palette, review cards and lab.
+- **Accessibility**: skip link, focus-visible rings, inert backgrounds, focus-contained dialogs
+  with focus restoration, and keyboard navigation in the search palette, review cards and lab.
+  Search and theme controls are hidden when JavaScript is unavailable.
 - **Search on demand**: the small palette hydrates at idle; the full search corpus loads only
   when search is first opened.
 - **No cookies, no tracking, no third-party scripts.**
@@ -242,18 +260,20 @@ src/
 ## Verification before publishing
 
 ```bash
-npm test               # type-check, build, and verify all local links and fragments
+npm test               # unit tests, type-check, build, and generated-site verification
+npm run test:unit      # content integrity and search behavior only
 ```
 
-For a faster iteration loop, run `npm run build` followed by `npm run verify`. The build
-verifier checks every generated HTML page for missing local targets, broken fragments,
-duplicate IDs, required deployment files, and the configured sitemap URL in both robots.txt
-and the sitemap index.
+For a faster iteration loop, run `npm run build` followed by `npm run verify`. Unit tests cover
+content relationships, algorithm tables, citations and every search destination. The build
+verifier checks local links and fragments, Astro island entry points, duplicate IDs, required
+deployment files, canonical/social metadata, and the exact public route set in the sitemap.
 
 Then spot-check the things that break most often:
 
 - [ ] `dist/404.html` exists (GitHub Pages needs it at the root)
-- [ ] `dist/sitemap-index.xml` and `dist/robots.txt` use the right domain and base path
+- [ ] `dist/sitemap-index.xml` and `dist/robots.txt` use the right domain and base path;
+  the origin's root `robots.txt` or webmaster-tool submission points to the sitemap
 - [ ] `/post-quantum/` loads with assets under `/post-quantum/_astro/`
 - [ ] `openssl` / `ssh` commands in the atlas are still accurate
 - [ ] the edition string and "verified" date are current
@@ -262,11 +282,12 @@ Then spot-check the things that break most often:
 
 ## Sources
 
-The guide is built from primary sources: NIST FIPS 203/204/205, SP 800-208, NIST IR 8547
-and IR 8610, NSA CNSA 2.0, UK NCSC guidance, the EU NIS Cooperation Group roadmap, IETF
-RFCs and drafts (RFC 10024, RFC 10042, RFC 9370, RFC 9980), GSMA PQTN material, and
-vendor documentation for OpenSSH, OpenSSL, cloud KMS, HSMs and network equipment.
-Deployment claims were checked in December 2026.
+The guide is built from primary sources: NIST FIPS 203/204/205, SP 800-208 and draft SP
+800-230, NIST IR 8547 and IR 8610, the HQC v5.1 specification, NSA CNSA 2.0, UK NCSC
+guidance, the EU NIS Cooperation Group roadmap, IETF RFCs and drafts (including RFC 9370,
+9882, 9936, 9958, 9980, 10024, 10042 and 10082), GSMA PQTN material, and vendor documentation for
+OpenSSH, OpenSSL, cloud KMS, HSMs and network equipment. Deployment claims and source
+links were checked in December 2026.
 
 This is an independent guide. It is not affiliated with NIST, NSA or any vendor, and it is
 not legal or compliance advice.

@@ -18,7 +18,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "verify": "node scripts/verify-build.mjs",
-    "test": "npm run build && npm run verify"
+    "test:unit": "tsx --test tests/*.test.ts",
+    "test": "npm run test:unit && npm run build && npm run verify"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",
@@ -29,6 +30,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "lightningcss": "^1.33.0",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3"
   }
 }

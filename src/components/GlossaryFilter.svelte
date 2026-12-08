@@ -89,6 +89,7 @@
     color: var(--faint);
   }
   .search:focus-within { border-color: var(--line-strong); }
+  .search:has(input:focus-visible) { outline: 2px solid var(--kem); outline-offset: 2px; }
   .search input {
     flex: 1;
     border: 0;

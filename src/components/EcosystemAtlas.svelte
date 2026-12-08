@@ -4,7 +4,7 @@
   import { icons } from "@/lib/icons";
   import { algoById } from "@/data/algorithms";
   import { url } from "@/lib/site";
-  import { trapFocus } from "@/lib/dialog";
+  import { isolateBackground, trapFocus } from "@/lib/dialog";
   import { onMount, tick } from "svelte";
 
   let query = $state("");
@@ -15,6 +15,7 @@
   let drawerEl = $state<HTMLElement | null>(null);
   let closeButtonEl = $state<HTMLButtonElement | null>(null);
   let returnFocus: HTMLElement | null = null;
+  let previousSlug: string | null = null;
 
   const statuses: (Status | "all")[] = [
     "all",
@@ -77,24 +78,24 @@
       returnFocus = event && isUsefulReturnTarget(active) ? active : null;
     }
     selected = d;
-    history.replaceState(null, "", `#${d.slug}`);
+    history.pushState(null, "", `#${d.slug}`);
   }
-  function close() {
+  function close(updateHistory = true) {
     const closing = selected;
     const savedFocus = returnFocus;
     returnFocus = null;
     selected = null;
-    history.replaceState(null, "", location.pathname + location.search);
+    if (updateHistory) history.replaceState(null, "", location.pathname + location.search);
     tick().then(() => {
       const target =
         isUsefulReturnTarget(savedFocus) && savedFocus.isConnected
           ? savedFocus
           : (domainCardFor(closing) ?? filterInputEl);
-      target?.focus();
+      target?.focus({ preventScroll: true });
     });
   }
   function onKey(e: KeyboardEvent) {
-    if (!selected) return;
+    if (e.defaultPrevented || !selected) return;
     if (e.key === "Escape") {
       e.preventDefault();
       close();
@@ -109,18 +110,38 @@
   }
 
   $effect(() => {
-    if (!selected) return;
+    if (!selected) {
+      previousSlug = null;
+      return;
+    }
+    const slug = selected.slug;
+    const changed = slug !== previousSlug;
+    previousSlug = slug;
     const previousOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
-    tick().then(() => closeButtonEl?.focus());
+    const restoreBackground = isolateBackground(drawerEl);
+    tick().then(() => {
+      if (changed) drawerEl?.scrollTo({ top: 0 });
+      closeButtonEl?.focus({ preventScroll: true });
+    });
     return () => {
+      restoreBackground();
       document.documentElement.style.overflow = previousOverflow;
     };
   });
 
   function syncHash() {
-    const slug = location.hash.replace("#", "");
-    if (slug && domainBySlug[slug] && selected?.slug !== slug) open(domainBySlug[slug]);
+    const slug = location.hash.slice(1);
+    const requested = domainBySlug[slug];
+    if (requested && selected?.slug !== slug) {
+      if (!selected) {
+        const active = document.activeElement;
+        returnFocus = isUsefulReturnTarget(active) ? active : null;
+      }
+      selected = requested;
+    } else if (!requested && selected) {
+      close(false);
+    }
   }
 
   onMount(() => {
@@ -130,9 +151,9 @@
   });
 </script>
 
-<svelte:window onkeydown={onKey} onhashchange={syncHash} />
+<svelte:window onkeydown={onKey} onhashchange={syncHash} onpopstate={syncHash} />
 
-<div class="atlas" inert={selected !== null}>
+<div class="atlas">
   <div class="toolbar">
     <div class="search-row">
       <div class="search-box">
@@ -235,7 +256,7 @@
 {#if selected}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="drawer-backdrop" onclick={close} role="presentation">
+  <div class="drawer-backdrop" onclick={() => close()} role="presentation">
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <aside
@@ -259,7 +280,7 @@
             <h2 id="drawer-title">{selected.name}</h2>
           </div>
         </div>
-        <button type="button" bind:this={closeButtonEl} class="drawer-close" onclick={close} aria-label="Close details">×</button>
+        <button type="button" bind:this={closeButtonEl} class="drawer-close" onclick={() => close()} aria-label="Close details">×</button>
       </div>
 
       <div class="drawer-body">
@@ -328,7 +349,9 @@
             <p class="mini-head">Related</p>
             <div class="related">
               {#each selected.related as r}
-                <button type="button" onclick={() => open(domainBySlug[r])}>{domainBySlug[r]?.name}</button>
+                {#if domainBySlug[r]}
+                  <button type="button" onclick={() => open(domainBySlug[r])}>{domainBySlug[r].name}</button>
+                {/if}
               {/each}
             </div>
           </div>
@@ -367,6 +390,7 @@
     color: var(--faint);
   }
   .search-box:focus-within { border-color: var(--line-strong); }
+  .search-box:has(input:focus-visible) { outline: 2px solid var(--kem); outline-offset: 2px; }
   .search-box input {
     flex: 1;
     border: 0;

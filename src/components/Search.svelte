@@ -2,7 +2,7 @@
   import { tick } from "svelte";
   import type { SearchItem } from "@/lib/searchIndex";
   import { url } from "@/lib/site";
-  import { trapFocus } from "@/lib/dialog";
+  import { isolateBackground, trapFocus } from "@/lib/dialog";
 
   type SearchModule = typeof import("@/lib/searchIndex");
 
@@ -16,7 +16,11 @@
   let dialogEl = $state<HTMLElement | null>(null);
   let returnFocus: HTMLElement | null = null;
 
-  const results = $derived(searchModule ? searchModule.search(query) : []);
+  const resultSet = $derived(
+    searchModule ? searchModule.search(query) : { items: [], total: 0 },
+  );
+  const results = $derived(resultSet.items);
+  const total = $derived(resultSet.total);
 
   async function loadSearch() {
     if (searchModule || loading) return;
@@ -66,7 +70,7 @@
     const sameLocation = destination.href === window.location.href;
     close(sameDocument);
     if (!sameLocation) window.location.href = destination.href;
-    if (sameDocument) {
+    if (sameDocument && sameLocation) {
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     }
   }
@@ -83,15 +87,16 @@
   }
 
   function onKey(e: KeyboardEvent) {
+    if (e.defaultPrevented || e.isComposing) return;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
       if (open) close();
       else show();
       return;
     }
-    if (e.key === "/" && !open) {
+    if (e.key === "/" && !open && !e.metaKey && !e.ctrlKey && !e.altKey) {
       const target = e.target as HTMLElement | null;
-      if (target?.closest("input, textarea, select, [contenteditable=true]")) return;
+      if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
       e.preventDefault();
       show();
       return;
@@ -141,8 +146,10 @@
     if (!open) return;
     const previousOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
+    const restoreBackground = isolateBackground(dialogEl);
     tick().then(() => inputEl?.focus());
     return () => {
+      restoreBackground();
       document.documentElement.style.overflow = previousOverflow;
     };
   });
@@ -208,7 +215,12 @@
       </div>
 
       <div class="results">
-        {#if query.trim() === ""}
+        {#if loadFailed}
+          <div class="empty" role="alert">
+            <p>Search could not be loaded.</p>
+            <button type="button" class="retry" onclick={() => void retryLoad()}>Try again</button>
+          </div>
+        {:else if query.trim() === ""}
           <div class="hint">
             <p class="hint-title">Try a domain, a standard, or a question</p>
             <div class="chips">
@@ -225,11 +237,6 @@
         {:else if loading && !searchModule}
           <div class="empty" role="status">
             <p>Loading the search index…</p>
-          </div>
-        {:else if loadFailed}
-          <div class="empty" role="alert">
-            <p>Search could not be loaded.</p>
-            <button type="button" class="retry" onclick={() => void retryLoad()}>Try again</button>
           </div>
         {:else if results.length === 0}
           <div class="empty">
@@ -264,9 +271,13 @@
       <div class="foot">
         <span role="status" aria-live="polite">
           {query.trim()
-            ? loading && !searchModule
-              ? "Loading search…"
-              : `${results.length} result${results.length === 1 ? "" : "s"}`
+            ? loadFailed
+              ? "Search unavailable"
+              : loading && !searchModule
+                ? "Loading search…"
+                : total > results.length
+                  ? `Showing ${results.length} of ${total} results`
+                  : `${results.length} result${results.length === 1 ? "" : "s"}`
             : "Start typing"}
         </span>
         <span class="mono">Post-Quantum Atlas</span>

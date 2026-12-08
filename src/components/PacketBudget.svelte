@@ -14,7 +14,7 @@
       if (p.artifact === null) continue;
       options.push({
         id: `${a.id}-${p.label}`,
-        label: `${p.label} ${p.artifactLabel}`,
+        label: p.artifactLabel === "share" ? p.label : `${p.label} ${p.artifactLabel}`,
         bytes: p.artifact,
         note: `${a.name} · ${a.standard}`,
       });

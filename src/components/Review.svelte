@@ -71,6 +71,11 @@
   function onKey(e: KeyboardEvent) {
     if (e.defaultPrevented || !current || document.querySelector('[aria-modal="true"]')) return;
     const target = e.target;
+    if (target === cardEl && e.key === "Enter" && revealed) {
+      e.preventDefault();
+      next(true);
+      return;
+    }
     if (
       target instanceof Element &&
       target.closest(

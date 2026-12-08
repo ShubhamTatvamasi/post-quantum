@@ -35,6 +35,7 @@
       step="1"
       bind:value={year}
       aria-label="Year"
+      aria-valuetext={`${year}: ${broken ? "at or after Q-day; classical recordings are readable, hybrid recordings remain sealed" : "before Q-day; both recordings remain sealed"}`}
     />
     <span class="qmark" style={`left: ${((qday - minYear) / (maxYear - minYear)) * 100}%`}>
       <span>Q-day · {qday}</span>
@@ -45,6 +46,12 @@
       <span>{maxYear}</span>
     </div>
   </div>
+
+  <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+    In {year}, {broken
+      ? "the classical X25519 archive is readable. The hybrid archive remains protected under the ML-KEM and combiner assumptions."
+      : "both archives remain sealed. Recorded classical sessions will become vulnerable if a cryptographically relevant quantum computer arrives."}
+  </p>
 
   <div class="lanes">
     <article class="lane" class:broken>
@@ -70,7 +77,7 @@
 
       <div class="vault">
         <div class="vault-icon">
-          {@html `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">${icons[broken ? "unlock" : "lock"]}</svg>`}
+          {@html `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false">${icons[broken ? "unlock" : "lock"]}</svg>`}
         </div>
         <div class="vault-body">
           <div class="vault-row">
@@ -80,7 +87,7 @@
           <div class="bar"><span style={`width:${Math.max(12, progress * 100)}%`}></span></div>
           <p class="vault-note">
             {#if broken}
-              <strong>Readable.</strong> Every recorded session decrypts retroactively — including yours.
+              <strong>Readable.</strong> Recorded X25519 sessions can now be decrypted retroactively.
             {:else}
               Sealed — for now. The maths has an expiry date.
             {/if}
@@ -112,7 +119,7 @@
 
       <div class="vault">
         <div class="vault-icon">
-          {@html `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">${icons.lock}</svg>`}
+          {@html `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false">${icons.lock}</svg>`}
         </div>
         <div class="vault-body">
           <div class="vault-row">
@@ -122,7 +129,7 @@
           <div class="bar"><span class="bar-pq" style={`width:${Math.max(12, progress * 100)}%`}></span></div>
           <p class="vault-note">
             {#if broken}
-              <strong>Still opaque.</strong> The ML-KEM secret was never recoverable from the recording.
+              <strong>Still opaque.</strong> Under the ML-KEM and combiner assumptions, the recording does not reveal the session key.
             {:else}
               Sealed, with a second, independent lock.
             {/if}
@@ -134,7 +141,8 @@
 
   <p class="viz-foot">
     The classical session is not insecure today. It is <em>being recorded</em> today.
-    A hybrid session is the same recording with one extra secret an attacker cannot get.
+    A hybrid session adds an independent secret that the recording does not reveal under
+    the algorithm and combiner assumptions. Archive size is illustrative.
   </p>
 </div>
 

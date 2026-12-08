@@ -3,6 +3,7 @@ import { algorithms } from "@/data/algorithms";
 import { glossary } from "@/data/glossary";
 import { timeline, timelineEventId } from "@/data/timeline";
 import { slugify } from "@/lib/slug";
+import { layers } from "@/lib/types";
 
 export interface SearchItem {
   title: string;
@@ -10,6 +11,11 @@ export interface SearchItem {
   href: string;
   text: string;
   tag?: string;
+}
+
+export interface SearchResults {
+  items: SearchItem[];
+  total: number;
 }
 
 const pages: SearchItem[] = [
@@ -98,7 +104,20 @@ export const searchIndex: SearchItem[] = [
     title: d.name,
     kind: "Domain" as const,
     href: `/atlas/${d.slug}/`,
-    text: `${d.short} ${d.threat} ${d.today} ${d.standards.join(" ")}`,
+    text: [
+      d.short,
+      d.statusNote,
+      d.headline,
+      d.threat,
+      d.today,
+      ...d.steps,
+      d.reality,
+      d.verify?.caption,
+      d.verify?.code,
+      layers.find((item) => item.id === d.layer)?.name ?? d.layer,
+      d.tools.map((tool) => algorithms.find((a) => a.id === tool)?.name ?? tool).join(" "),
+      d.standards.join(" "),
+    ].filter(Boolean).join(" "),
     tag: d.status,
   })),
   ...algorithms.map((a) => ({
@@ -115,30 +134,27 @@ export const searchIndex: SearchItem[] = [
     text: `${g.short} ${g.body}`,
     tag: g.group,
   })),
-  ...timeline.flatMap((t) =>
-    t.year >= 2022
-      ? [
-          {
-            title: `${t.year} · ${t.title}`,
-            kind: "Date" as const,
-            href: `/timeline/#${timelineEventId(t)}`,
-            text: t.body,
-            tag: t.kind,
-          },
-        ]
-      : [],
-  ),
+  ...timeline.map((t) => ({
+    title: `${t.year} · ${t.title}`,
+    kind: "Date" as const,
+    href: `/timeline/#${timelineEventId(t)}`,
+    text: `${t.date} ${t.body} ${t.tag ?? ""}`,
+    tag: t.kind,
+  })),
 ];
 
-export function search(query: string, limit = 22): SearchItem[] {
+export function search(query: string, limit = 22): SearchResults {
   const q = query.trim().toLowerCase();
-  if (!q) return [];
+  if (!q) return { items: [], total: 0 };
   const tokens = q.split(/\s+/).filter(Boolean);
   const scored = searchIndex
     .map((item) => {
       const title = item.title.toLowerCase();
       const text = item.text.toLowerCase();
       const tag = (item.tag ?? "").toLowerCase();
+      const haystack = `${title} ${text} ${tag}`;
+      if (!tokens.every((token) => haystack.includes(token))) return { item, score: 0 };
+
       let score = 0;
       if (title === q) score += 120;
       if (title.startsWith(q)) score += 60;
@@ -153,7 +169,9 @@ export function search(query: string, limit = 22): SearchItem[] {
       return { item, score };
     })
     .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit);
-  return scored.map((s) => s.item);
+    .sort((a, b) => b.score - a.score);
+  return {
+    items: scored.slice(0, limit).map((s) => s.item),
+    total: scored.length,
+  };
 }

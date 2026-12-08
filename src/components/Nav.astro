@@ -126,7 +126,7 @@ const learnActive = learn.some((l) => isActive(l.href));
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
+    if (event.key !== "Escape" || event.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
     const menu = menus.find((item) => item.open);
     if (!menu) return;
     event.preventDefault();

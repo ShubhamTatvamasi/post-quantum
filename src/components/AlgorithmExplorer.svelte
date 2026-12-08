@@ -61,11 +61,13 @@
     }
     if (filter === "all" || filter === "sig") {
       for (const b of baselines) {
+        const value = b[metric];
+        if (value === null || value === undefined) continue;
         out.push({
           id: b.label,
           label: b.label,
           sub: "classical baseline",
-          value: b[metric] as number,
+          value,
           color: "var(--faint)",
           kind: "classical",
           level: null,
@@ -156,7 +158,7 @@
 
   <div class="chart-foot">
     <span>Bar length is linear. The largest value sets the scale.</span>
-    <span class="mono">bytes · {rows.length} parameter sets</span>
+    <span class="mono" role="status" aria-live="polite" aria-atomic="true">{metricLabels.find((item) => item.id === metric)?.label} · {rows.length} parameter sets</span>
   </div>
 
   <div class="budget">

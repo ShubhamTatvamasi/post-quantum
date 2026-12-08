@@ -31,6 +31,7 @@ export const learn = [
   { href: "/threat/", label: "The threat", note: "Shor, Grover, HNDL" },
   { href: "/paths/", label: "Learning paths", note: "start with your role" },
   { href: "/glossary/", label: "Glossary", note: "every term" },
+  { href: "/sizes/", label: "Size explorer", note: "compare every byte" },
   { href: "/review/", label: "Review", note: "flashcards" },
   { href: "/cheatsheet/", label: "Cheat sheet", note: "numbers and commands" },
 ];

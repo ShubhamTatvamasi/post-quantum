@@ -137,5 +137,3 @@ export interface Domain {
   standards: string[];
   related: string[];
 }
-
-export const domains: Domain[] = [];

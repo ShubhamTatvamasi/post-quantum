@@ -9,6 +9,7 @@
   let qday = $state(2035);
 
   const migrationEnds = $derived(now + migration);
+  // RFC 9958 Figure 1 places the X-year security lifetime after the Y-year migration interval.
   const dataEnds = $derived(migrationEnds + shelf);
   const horizon = $derived(Math.max(2060, dataEnds + 6, qday + 6));
   const start = now;
@@ -67,35 +68,57 @@
   ].map((id) => domainBySlug[id]);
 
   const phases = [
-    "Inventory every algorithm, key and certificate you own",
-    "Classify data by shelf life and exposure",
-    "Fix transport: TLS, SSH, VPN and messaging",
-    "Re-wrap keys: KMS, storage and backups",
-    "Build PQ roots and dual-sign certificates and artifacts",
-    "Retire classical algorithms and prove it",
+    { id: "inventory", label: "Inventory every algorithm, key and certificate you own" },
+    { id: "classify", label: "Classify data by shelf life and exposure" },
+    { id: "transport", label: "Fix transport: TLS, SSH, VPN and messaging" },
+    { id: "rewrap", label: "Re-wrap keys: KMS, storage and backups" },
+    { id: "roots", label: "Build PQ roots and dual-sign certificates and artifacts" },
+    { id: "retire", label: "Retire classical algorithms and prove it" },
   ];
-  let checked = $state<boolean[]>(phases.map(() => false));
+  let checked = $state<Record<string, boolean>>(
+    Object.fromEntries(phases.map((phase) => [phase.id, false])),
+  );
   let loaded = $state(false);
+  let persistence = $state<"loading" | "saved" | "unavailable">("loading");
 
   onMount(() => {
     try {
-      const raw = localStorage.getItem("pq-plan-v1");
-      if (raw) {
-        const arr = JSON.parse(raw);
-        if (Array.isArray(arr)) checked = phases.map((_, i) => Boolean(arr[i]));
+      const rawV2 = localStorage.getItem("pq-plan-v2");
+      const rawV1 = localStorage.getItem("pq-plan-v1");
+      if (rawV2) {
+        const saved = JSON.parse(rawV2);
+        if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
+          throw new Error("Invalid checklist");
+        }
+        checked = Object.fromEntries(
+          phases.map((phase) => [phase.id, saved[phase.id] === true]),
+        );
+      } else if (rawV1) {
+        const saved = JSON.parse(rawV1);
+        if (Array.isArray(saved)) {
+          checked = Object.fromEntries(
+            phases.map((phase, i) => [phase.id, typeof saved[i] === "boolean" ? saved[i] : false]),
+          );
+        }
       }
-    } catch (_) {}
+      persistence = "saved";
+    } catch (_) {
+      persistence = "unavailable";
+    }
     loaded = true;
   });
 
   $effect(() => {
     if (!loaded) return;
     try {
-      localStorage.setItem("pq-plan-v1", JSON.stringify(checked));
-    } catch (_) {}
+      localStorage.setItem("pq-plan-v2", JSON.stringify(checked));
+      persistence = "saved";
+    } catch (_) {
+      persistence = "unavailable";
+    }
   });
 
-  const done = $derived(checked.filter(Boolean).length);
+  const done = $derived(phases.filter((phase) => checked[phase.id]).length);
   const progress = $derived((done / phases.length) * 100);
 
   const ticks = $derived.by(() => {
@@ -236,17 +259,23 @@
       </div>
       <div class="pbar"><span style={`width:${progress}%`}></span></div>
       <ul>
-        {#each phases as phase, i}
+        {#each phases as phase}
           <li>
             <label>
-              <input type="checkbox" bind:checked={checked[i]} />
+              <input type="checkbox" bind:checked={checked[phase.id]} />
               <span class="box" aria-hidden="true"></span>
-              <span class="phase">{phase}</span>
+              <span class="phase">{phase.label}</span>
             </label>
           </li>
         {/each}
       </ul>
-      <p class="prio-foot">Saved in this browser. Not a compliance record.</p>
+      <p class="prio-foot" role="status" aria-live="polite">
+        {persistence === "loading"
+          ? "Restoring this browser’s checklist…"
+          : persistence === "saved"
+            ? "Saved in this browser. Not a compliance record."
+            : "Browser storage is unavailable; changes will not persist after reload."}
+      </p>
     </div>
   </div>
 </div>
