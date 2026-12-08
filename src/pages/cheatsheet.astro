@@ -1,7 +1,7 @@
 ---
 import Base from "@/layouts/Base.astro";
 import { algorithms, baselines } from "@/data/algorithms";
-import { url } from "@/lib/site";
+import { site, url } from "@/lib/site";
 
 const pick = (id: string, label: string) => {
   const a = algorithms.find((x) => x.id === id)!;
@@ -22,19 +22,19 @@ const sizeRows = [
   pick("ml-kem", "ML-KEM-1024"),
   pick("ml-dsa", "ML-DSA-65"),
   pick("ml-dsa", "ML-DSA-87"),
-  pick("slh-dsa", "SLH-DSA-128s"),
+  pick("slh-dsa", "SLH-DSA-SHA2-128s"),
   pick("fn-dsa", "FN-DSA-512"),
-  pick("hqc", "HQC-128"),
+  pick("hqc", "HQC-1"),
 ];
 
 const dates = [
   ["1 Jan 2027", "CNSA 2.0 required for new NSS acquisitions"],
-  ["2027", "HQC final expected; FIPS 206 still pending"],
+  ["2027", "FIPS 207 (HQC) expected; FIPS 206 still pending"],
   ["2028", "UK discovery and migration plan complete"],
-  ["31 Dec 2030", "NIST deprecates RSA/ECC; CNSA networking & firmware signing exclusive; EU high-risk complete"],
-  ["31 Dec 2031", "CNSA 2.0 mandated across NSS; UK high-priority complete"],
+  ["31 Dec 2030", "Federal high-value key establishment; NIST deprecation starts; CNSA networking/firmware exclusive; EU high-risk complete"],
+  ["31 Dec 2031", "Federal high-value signatures; CNSA 2.0 mandated across NSS; UK high-priority complete"],
   ["31 Dec 2033", "CNSA browsers, servers and OS exclusive"],
-  ["2035", "NIST removes legacy algorithms; EU medium-risk and US/UK migration complete"],
+  ["2035", "Legacy public-key crypto disallowed after 2035; EU medium-risk and US/UK migration complete"],
 ];
 
 const commands = [
@@ -135,7 +135,7 @@ const firstFive = [
               <tr class="base">
                 <td>{b.label}</td>
                 <td class="num">{b.publicKey.toLocaleString()}</td>
-                <td class="num">{b.secretKey.toLocaleString()}</td>
+                <td class="num">{b.secretKey?.toLocaleString() ?? "—"}</td>
                 <td class="num">{b.artifact.toLocaleString()}</td>
               </tr>
             ))}
@@ -151,6 +151,7 @@ const firstFive = [
             <div><dt>{d}</dt><dd>{t}</dd></div>
           ))}
         </dl>
+        <p class="c-note">US dates bind their named systems; NCSC milestones are indicative; EU milestones are recommendations.</p>
       </div>
 
       <div class="card wide">
@@ -187,9 +188,9 @@ const firstFive = [
 
     <div class="footer-note">
       <p>
-        Sources: NIST FIPS 203/204/205, SP 800-208, IR 8547, NSA CNSA 2.0, UK NCSC,
-        EU NIS Cooperation Group, IETF. Sizes are the FIPS serialized encodings.
-        Verified December 2026.
+        Sources: NIST FIPS 203/204/205, SP 800-208, IR 8547, HQC v5.1, NSA CNSA 2.0,
+        UK NCSC, EU NIS Cooperation Group and IETF. Final FIPS secret keys use expanded
+        encodings; HQC uses its v5.1 seed. Candidate values may change. Verified {site.updated}.
       </p>
       <a href={url("/atlas/")}>Back to the atlas →</a>
     </div>

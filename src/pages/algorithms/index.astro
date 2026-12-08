@@ -1,7 +1,7 @@
 ---
 import Base from "@/layouts/Base.astro";
 import AlgorithmExplorer from "@/components/AlgorithmExplorer.svelte";
-import { url } from "@/lib/site";
+import { site, url } from "@/lib/site";
 
 const decision = [
   {
@@ -49,8 +49,8 @@ const decision = [
 >
   <section class="page-hero">
     <div class="wrap">
-      <p class="eyebrow">The NIST shelf · updated December 2026</p>
-      <h1 class="display">Five standards.<br />One shelf.</h1>
+      <p class="eyebrow">The NIST shelf · updated {site.updated}</p>
+      <h1 class="display">Five selections.<br />One shelf.</h1>
       <div class="hero-row">
         <p class="lede">
           Three are final and deployable now. One is a compact signature still in

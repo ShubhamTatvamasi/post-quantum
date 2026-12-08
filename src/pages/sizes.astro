@@ -55,12 +55,13 @@ const rows = all.sort((a, b) => (b.artifact ?? 0) - (a.artifact ?? 0));
       <div class="split-head">
         <div>
           <p class="eyebrow">The full table</p>
-          <h2 class="section-title">Every parameter set,<br />sorted by artifact size.</h2>
+          <h2 class="section-title">Parameter sets,<br />sorted by artifact size.</h2>
         </div>
         <p class="lede">
           “Artifact” means ciphertext for a KEM and signature for a signature scheme.
-          Secret keys are the serialized FIPS encodings; implementations may store seeds
-          instead.
+          FIPS secret keys use expanded encodings; HQC uses its v5.1 seed. FN-DSA and HQC
+          are pre-standard and may change. Classical rows use raw keys where practical;
+          RSA private-key encoding varies.
         </p>
       </div>
 
@@ -95,7 +96,7 @@ const rows = all.sort((a, b) => (b.artifact ?? 0) - (a.artifact ?? 0));
                 <td class="muted small">classical baseline</td>
                 <td class="num">—</td>
                 <td class="num">{b.publicKey.toLocaleString()}</td>
-                <td class="num">{b.secretKey.toLocaleString()}</td>
+                <td class="num">{b.secretKey?.toLocaleString() ?? "—"}</td>
                 <td class="num">{b.artifact.toLocaleString()}</td>
                 <td class="muted small">{b.artifactLabel}</td>
               </tr>
@@ -107,8 +108,8 @@ const rows = all.sort((a, b) => (b.artifact ?? 0) - (a.artifact ?? 0));
       <div class="insights">
         <div class="insight">
           <span class="i-num">01</span>
-          <h3>Artifacts, not keys, break protocols</h3>
-          <p>Public keys are stored once. Signatures and ciphertexts cross the wire on every operation, so they hit MTU limits, DNS response sizes and certificate chain budgets.</p>
+          <h3>Size, not just speed, breaks assumptions</h3>
+          <p>Public keys, signatures and ciphertexts all cross protocol boundaries. They hit ClientHello and MTU limits, DNS response sizes, constrained key stores and certificate chain budgets.</p>
         </div>
         <div class="insight">
           <span class="i-num">02</span>
@@ -117,8 +118,8 @@ const rows = all.sort((a, b) => (b.artifact ?? 0) - (a.artifact ?? 0));
         </div>
         <div class="insight">
           <span class="i-num">03</span>
-          <h3>SLH-DSA is an archive format</h3>
-          <p>At 7.9–49.9 kB per signature, it is not a TLS algorithm. It is for roots, firmware and signatures you verify rarely and store forever.</p>
+          <h3>SLH-DSA favors cold paths</h3>
+          <p>At 7.9–49.9 kB per signature, it is a poor fit for bandwidth- or latency-sensitive certificate chains. It shines for roots, firmware and signatures verified rarely.</p>
         </div>
       </div>
     </div>

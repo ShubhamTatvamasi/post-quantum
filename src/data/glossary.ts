@@ -154,19 +154,19 @@ export const glossary: Term[] = [
   {
     term: "PQXDH",
     short: "Signal's post-quantum extension to X3DH.",
-    body: "Adds an ML-KEM encapsulation to the initial asynchronous handshake. Deployed in Signal and WhatsApp; authentication still relies on classical signatures.",
+    body: "Adds a pre-standard CRYSTALS-Kyber-1024 encapsulation to the initial asynchronous handshake. Deployed in Signal; authentication still relies on classical signatures.",
     group: "Protocols",
   },
   {
     term: "PQ3",
     short: "Apple's iMessage protocol with post-quantum establishment and rekeying.",
-    body: "Combines ML-KEM with ongoing key rotation. Apple describes it as Level 3: PQ protection for both initial key establishment and the ongoing exchange.",
+    body: "Combines pre-standard Kyber-1024 establishment with Kyber-768 rekeying and classical primitives. Apple describes it as Level 3: PQ protection for initial key establishment and the ongoing exchange.",
     group: "Protocols",
   },
   {
     term: "MLS",
     short: "Messaging Layer Security, RFC 9420.",
-    body: "A group messaging protocol with a tree-based key schedule. ML-KEM ciphersuites are being standardized, making large group chats post-quantum.",
+    body: "A group messaging protocol with a tree-based key schedule and ciphersuite agility. ML-KEM and hybrid ciphersuites remain in standardization; RFC 9420 alone does not make a deployment post-quantum.",
     group: "Protocols",
   },
   {
@@ -268,7 +268,7 @@ export const glossary: Term[] = [
   {
     term: "NIST IR 8547",
     short: "The NIST transition report, finalized October 2026.",
-    body: "Sets the deprecation of RSA and ECC after 2030 and removal by 2035, with high-risk systems moving earlier. The reference timeline for US federal migration.",
+    body: "Deprecates quantum-vulnerable public-key algorithms after 2030 and disallows them under NIST standards after 2035. Federal high-value and high-impact systems must migrate key establishment by 2030 and signatures by 2031.",
     group: "Policy",
   },
   {

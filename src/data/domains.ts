@@ -4,7 +4,7 @@ import type { Domain } from "@/lib/types";
  * Status is a statement about interoperable, deployable support — not about
  * whether the mathematics is finished. See the Atlas legend.
  *
- * Verified against public standards and vendor documentation in November 2026.
+ * Verified against public standards and vendor documentation in December 2026.
  */
 export const domains: Domain[] = [
   // ───────────────────────────── silicon ─────────────────────────────
@@ -36,7 +36,7 @@ export const domains: Domain[] = [
     verify: {
       lang: "shell",
       caption: "Verify a detached firmware signature, then check the platform's second signature.",
-      code: "openssl dgst -verify fw-pub.pem \\\n  -signature firmware.sig firmware.bin",
+      code: "openssl pkeyutl -verify -pubin -inkey fw-pub.pem \\\n  -in firmware.bin -sigfile firmware.sig",
     },
     reality:
       "UEFI has a defined path for hash-based signatures, but most fleets still verify RSA-2048. A post-quantum boot chain is a hardware refresh cycle, not a patch.",
@@ -61,7 +61,7 @@ export const domains: Domain[] = [
     threat:
       "Keys generated inside a TPM or HSM are protected by the device's own algorithms and key wrapping. If the wrapping key is RSA or ECDH, a future adversary who extracts a backup can unwrap it. A root CA key that signs with ECDSA can mint trusted certificates once signatures are forgeable.",
     today:
-      "Generate new roots with ML-DSA, or SLH-DSA for the most conservative root, and keep classical roots alongside during transition. Make every new leaf carry both. For key wrapping, move to ML-KEM or a hybrid inside the HSM's supported profile; AES-256 remains fine.",
+      "Generate new roots with ML-DSA, or SLH-DSA for the most conservative root, and keep classical roots alongside during transition. Issue separate classical and PQ leaf chains; do not assume one X.509 certificate can carry both signatures. For key wrapping, move to ML-KEM or a hybrid inside the HSM's supported profile; AES-256 remains fine.",
     steps: [
       "Separate root, intermediate and leaf lifetimes. Roots need PQ first because they outlive everything.",
       "Ask vendors for FIPS 140-3 validated ML-DSA/ML-KEM firmware and the exact key-wrapping scheme, not just “PQC support”.",
@@ -198,7 +198,7 @@ export const domains: Domain[] = [
     glyph: "filekey",
     status: "available",
     statusNote:
-      "AWS KMS added ML-DSA signing in 2025 and ML-KEM wrapping is arriving; other clouds are moving at different speeds.",
+      "AWS KMS added ML-DSA signing in 2025 and ML-KEM keys with Encapsulate/Decapsulate APIs in October 2026; other clouds are moving at different speeds.",
     exposure: "both",
     urgency: 3,
     shelfLife: "Secrets outlive the systems that created them",
@@ -270,9 +270,9 @@ export const domains: Domain[] = [
     short: "IKEv2, firewall tunnels, SD-WAN overlays, remote access concentrators.",
     layer: "transport",
     glyph: "router",
-    status: "available",
+    status: "drafting",
     statusNote:
-      "RFC 9370 lets IKEv2 run multiple key exchanges; major firewall vendors shipped hybrid ML-KEM support in 2026.",
+      "RFC 9370 standardizes multiple IKEv2 key exchanges; the ML-KEM transform profile is still in the RFC Editor queue. Major firewall vendors shipped implementations in 2026, so peer interoperability needs testing.",
     exposure: "confidentiality",
     urgency: 3,
     shelfLife: "Tunnel data can be recorded; security associations rekey",
@@ -281,7 +281,7 @@ export const domains: Domain[] = [
     threat:
       "IKEv2 uses DH/ECDH for the IKE SA and child SAs. Recorded tunnels can be decrypted later. Authentication uses RSA/ECDSA certificates or PSKs, so a forger can impersonate a peer after Q-day.",
     today:
-      "Enable hybrid key exchange per RFC 9370 — ML-KEM-768 or -1024 plus ECDH — on both peers. Keep AES-256-GCM and SHA-384 or better. Replace certificate-based peer authentication with ML-DSA when your vendor supports it; until then, use strong PSKs as a second factor of trust.",
+      "Use a vendor-validated hybrid based on RFC 9370 and the finalizing IKEv2 ML-KEM profile — ML-KEM-768 or -1024 plus ECDH — with identical transform support on both peers. Keep AES-256-GCM and SHA-384 or better. Replace certificate-based peer authentication with ML-DSA when your vendor supports it; until then, use strong PSKs as a second factor of trust.",
     steps: [
       "Audit every tunnel: peer model, IKE version, DH group, authentication method, rekey lifetime.",
       "Upgrade both ends before enabling hybrid — IKEv2 fails closed, which is good.",
@@ -297,7 +297,7 @@ export const domains: Domain[] = [
     reality:
       "Interoperability is the limiter: one old peer pins the whole tunnel to classical. Segment your mesh so high-value paths can run hybrid even if legacy branches cannot.",
     tools: ["ml-kem", "ml-dsa"],
-    standards: ["RFC 9370", "RFC 8784", "RFC 7296", "FIPS 203"],
+    standards: ["RFC 9370", "draft-ietf-ipsecme-ikev2-mlkem", "RFC 7296", "FIPS 203"],
     related: ["wireguard", "tls", "macsec"],
   },
   {
@@ -609,7 +609,7 @@ export const domains: Domain[] = [
     threat:
       "Classical X3DH/Double Ratchet handshakes can be recorded and broken later. Long-lived message history and backups are the real exposure: a break of the initial handshake can expose a whole conversation if keys are not rotated.",
     today:
-      "Use a messenger with PQ key establishment and a PQ ratchet: Signal, iMessage with PQ3, or MLS with ML-KEM ciphersuites. Verify safety numbers. For backups, enable end-to-end encrypted backup with a PQ-protected key.",
+      "Use a messenger with PQ key establishment and a PQ ratchet: Signal or iMessage with PQ3; check whether an MLS deployment actually negotiates an ML-KEM ciphersuite. Verify safety numbers or contact keys. Treat backups separately: enable end-to-end encrypted backups, protect the recovery key, and do not assume a PQ message protocol makes the backup PQ.",
     steps: [
       "Prefer PQXDH/PQ3/MLS-based apps for anything sensitive; check the protocol page, not the marketing page.",
       "Enable encrypted backups and store the recovery key offline.",
@@ -620,10 +620,10 @@ export const domains: Domain[] = [
     verify: {
       lang: "text",
       caption: "Check the protocol, not the padlock.",
-      code: "Signal  → Settings → Advanced → protocol version\nMessages → Contact Key Verification\niMessage PQ3 requires iOS 17.4 or later",
+      code: "Signal: Settings → Advanced shows the app version, not the PQ protocol\niMessage: Settings → [your name] → Contact Key Verification\nPQ3 requires iOS 17.4+ on both devices; key verification is separate",
     },
     reality:
-      "PQ3 reaches Level 3 — PQ key establishment plus ongoing rekeying. Signal's Triple Ratchet adds a PQ ratchet. Matrix/MLS support is newer and deployment-dependent. Group metadata remains a separate problem.",
+      "PQ3 reaches Level 3 — PQ key establishment plus ongoing rekeying. Signal's Triple Ratchet adds a PQ ratchet. Neither fact makes every identity, authentication or backup path post-quantum; Signal's PQXDH specification explicitly retains classical authentication. Group metadata remains a separate problem.",
     tools: ["ml-kem", "ml-dsa"],
     standards: ["PQXDH", "PQ3", "MLS (RFC 9420)", "FIPS 203"],
     related: ["rcs-sms", "email", "voip"],
@@ -636,7 +636,7 @@ export const domains: Domain[] = [
     glyph: "phone",
     status: "gap",
     statusNote:
-      "RCS Universal Profile 3.0 includes PQ-capable E2EE in the spec; SMS has no confidentiality and no upgrade path. Carrier deployment is uneven.",
+      "RCS Universal Profile 3.0 defines MLS-based E2EE and algorithm agility, but the ML-KEM/hybrid MLS ciphersuites are still drafts. SMS has no confidentiality or upgrade path; there is no finalized PQ RCS profile to deploy.",
     exposure: "both",
     urgency: 3,
     shelfLife: "SMS archives and OTP logs persist",
@@ -645,7 +645,7 @@ export const domains: Domain[] = [
     threat:
       "SMS is transported in the clear inside the carrier core and protected only hop by hop. OTPs are phishable and SIM-swappable. RCS adds E2EE between clients, but only if both ends and the carrier support the profile; fallback to SMS silently removes protection.",
     today:
-      "Stop using SMS as a second factor for high-value accounts; move to passkeys or hardware tokens. For RCS, require the PQ E2EE profile and detect fallback. For A2P, use carrier-approved sender registration, verified RCS Business Messaging and authenticated provider APIs; treat SMS as untrusted transport.",
+      "Stop using SMS as a second factor for high-value accounts; move to passkeys or hardware tokens. For RCS, require E2EE and detect fallback, but do not claim PQ protection until a final PQ MLS ciphersuite is deployed end to end. For A2P, use carrier-approved sender registration, verified RCS Business Messaging and authenticated provider APIs; treat SMS as untrusted transport.",
     steps: [
       "Inventory every SMS OTP flow and rank by account value.",
       "Replace with passkeys, TOTP, or push with number matching; keep SMS only as a last resort.",
@@ -659,9 +659,9 @@ export const domains: Domain[] = [
       code: "RCS: chat details → encryption status\nSMS: no end-to-end protection by design",
     },
     reality:
-      "There is no way to make SMS quantum-safe. The migration is to stop using it for secrets. RCS PQ E2EE is promising but carrier- and client-dependent.",
+      "There is no way to make SMS quantum-safe. The migration is to stop using it for secrets. RCS has an agility path, but PQ MLS standardization and client/carrier deployment still have to finish.",
     tools: ["ml-kem", "ml-dsa"],
-    standards: ["GSMA RCC.16 / UP 3.0", "RCS Business Messaging", "FIPS 203"],
+    standards: ["GSMA RCC.16 / UP 3.0", "draft-ietf-mls-pq-ciphersuites", "FIPS 203"],
     related: ["messaging", "cellular", "identity-sso"],
   },
   {
@@ -672,7 +672,7 @@ export const domains: Domain[] = [
     glyph: "mail",
     status: "available",
     statusNote:
-      "RFC 9980 defines PQ cryptography in OpenPGP (June 2026); S/MIME/CMS profiles are in IETF drafts. Client support is early.",
+      "OpenPGP has RFC 9980; CMS has pure ML-DSA (RFC 9882), ML-KEM (RFC 9936), and composite ML-DSA (RFC 10082). Client support remains early.",
     exposure: "both",
     urgency: 2,
     shelfLife: "Email archives 7–20 years",
@@ -685,7 +685,7 @@ export const domains: Domain[] = [
     steps: [
       "Inventory mail gateways, key servers, smart cards and archive encryption.",
       "Pilot PQ OpenPGP (RFC 9980) internally; expect client gaps.",
-      "For S/MIME, wait for the CMS profile but prepare CA support for ML-DSA.",
+      "For S/MIME, pilot the published CMS profiles and the CA/Browser Forum S/MIME requirements with compatible clients.",
       "Re-encrypt long-term archives under a PQ key hierarchy.",
       "Keep signing and encryption rotation on separate schedules.",
     ],
@@ -697,7 +697,7 @@ export const domains: Domain[] = [
     reality:
       "Email is federated, so a PQ message is only as good as the weakest recipient's client. Expect a long hybrid period and use gateways to bridge.",
     tools: ["ml-kem", "ml-dsa"],
-    standards: ["RFC 9980", "RFC 9580", "CMS ML-DSA drafts", "FIPS 203"],
+    standards: ["RFC 9980", "RFC 9882", "RFC 9936", "RFC 10082", "FIPS 203"],
     related: ["messaging", "pki", "backups"],
   },
   {
@@ -863,7 +863,7 @@ export const domains: Domain[] = [
     headline:
       "Buckets are forever. The key that protects them is not.",
     threat:
-      "Cloud storage encrypts objects with AES and wraps the data key with a KMS key. Client-side encryption often wraps with RSA. A recorded envelope plus a broken wrapping key reveals the object. Bucket policies and pre-signed URLs also rely on classical signatures.",
+      "Cloud storage encrypts objects with AES and wraps the data key with a KMS key. Client-side encryption often wraps with RSA. A recorded envelope plus a broken wrapping key reveals the object. Some providers sign URLs with RSA, while AWS SigV4 and Azure SAS use HMAC-SHA256; assess the actual mechanism rather than treating every pre-signed URL as a Shor target.",
     today:
       "Enable default encryption with a PQ-capable KMS wrapping key where offered. For client-side encryption, move to ML-KEM or hybrid envelopes. Re-wrap long-lived objects, and audit pre-signed URL lifetimes and sharing settings.",
     steps: [
@@ -979,14 +979,14 @@ export const domains: Domain[] = [
     steps: [
       "Inventory every signing key: releases, containers, packages, Git tags, drivers.",
       "Create ML-DSA keys in an HSM/KMS; never in CI environment variables.",
-      "Publish artifacts with both signatures and make verifiers accept either during rollout.",
-      "Record signatures in a transparency log and monitor for unexpected keys.",
+      "Publish artifacts with separate classical and PQ signatures; require the policy appropriate for each verifier during rollout.",
+      "Use a transparency log only when it supports the PQ algorithm and bundle format; otherwise publish authenticated provenance and monitor for unexpected keys.",
       "Plan key rotation and revocation; a compromised signing key is a supply-chain incident.",
     ],
     verify: {
       lang: "shell",
-      caption: "Verify with both keys during the transition window.",
-      code: "cosign verify-blob --key pq-pub.pem \\\n  --signature artifact.sig artifact\nopenssl dgst -verify pq-pub.pem \\\n  -signature artifact.sig artifact",
+      caption: "Sign and verify a detached ML-DSA signature with OpenSSL 3.5+.",
+      code: "openssl pkeyutl -sign -inkey pq-key.pem \\\n  -in artifact -out artifact.sig\nopenssl pkeyutl -verify -pubin -inkey pq-pub.pem \\\n  -in artifact -sigfile artifact.sig",
     },
     reality:
       "Consumers must update their verifiers before producers can drop classical signatures. The dual-signature window is measured in years, not sprints.",
@@ -1000,9 +1000,9 @@ export const domains: Domain[] = [
     short: "Image signing, registries, admission control, Helm charts, WASM modules.",
     layer: "supply",
     glyph: "container",
-    status: "available",
+    status: "drafting",
     statusNote:
-      "Cosign and Notation can use KMS-backed ML-DSA keys; registry and admission-controller support varies.",
+      "Sigstore's ML-DSA design exists, but Cosign's experimental PQC workflow is still under development. Native registry and admission-controller support is not production-ready.",
     exposure: "authenticity",
     urgency: 3,
     shelfLife: "Images stay deployed for years",
@@ -1011,21 +1011,21 @@ export const domains: Domain[] = [
     threat:
       "Image signatures and attestations are classical. A forger can sign a malicious image that passes admission control. Registries cache and replicate signatures, so revocation is slow.",
     today:
-      "Sign images and attestations with ML-DSA via KMS, publish dual signatures, and enforce admission policies that accept both during migration. Pin digests, not tags. Keep verification keys in a policy bundle you can rotate.",
+      "Pin digests, not tags, and keep classical OCI verification working while native PQ tooling matures. For high-value releases, add a detached ML-DSA signature over the pinned manifest or artifact using a supported KMS/HSM workflow, with an explicit verifier policy. Do not represent a generic Cosign command as PQ support.",
     steps: [
       "Inventory registries, signing tools, admission controllers and policy bundles.",
-      "Move signing keys to KMS/HSM with ML-DSA; remove long-lived CI secrets.",
-      "Enable dual signing and verify both in admission control.",
+      "Move signing keys to a KMS/HSM workflow with demonstrated ML-DSA support; remove long-lived CI secrets.",
+      "Pilot detached PQ signatures and verifier policy outside production admission until the native OCI toolchain supports them.",
       "Sign SBOM and provenance attestations with the same key hierarchy.",
       "Test revocation: remove a key and confirm new deploys fail.",
     ],
     verify: {
       lang: "shell",
-      caption: "Verify an image by digest, not tag.",
-      code: "cosign verify --key pq-pub.pem \\\n  registry.example.com/app@sha256:<digest>",
+      caption: "Verify a detached ML-DSA signature over the pinned manifest, not a mutable tag.",
+      code: "openssl pkeyutl -verify -pubin -inkey pq-pub.pem \\\n  -in manifest.json -sigfile manifest.json.mldsa.sig",
     },
     reality:
-      "The tooling exists; the policy layer is the bottleneck. Many admission controllers still expect a single signature and a single algorithm.",
+      "Generic artifact signing exists; native OCI tooling is the bottleneck. Cosign's ML-DSA tracking issue remained open in December 2026, with KMS/HSM support listed as future work. Admission policy and bundle interoperability need equal attention.",
     tools: ["ml-dsa", "slh-dsa"],
     standards: ["OCI", "Sigstore", "in-toto", "FIPS 204"],
     related: ["code-signing", "kubernetes-mtls", "ci-cd"],
@@ -1130,7 +1130,7 @@ export const domains: Domain[] = [
     verify: {
       lang: "shell",
       caption: "Verify a manifest that hashes every weight shard.",
-      code: "openssl dgst -verify model-pub.pem \\\n  -signature model.sig model.manifest.json",
+      code: "openssl pkeyutl -verify -pubin -inkey model-pub.pem \\\n  -in model.manifest.json -sigfile model.sig",
     },
     reality:
       "The ML supply chain is where software supply chains were a decade ago. Signing manifests is cheap and immediately useful, even without an industry standard.",

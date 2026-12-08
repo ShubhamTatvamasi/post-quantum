@@ -8,12 +8,12 @@ import { statusMeta } from "@/lib/types";
 
 <Base
   title="The Atlas"
-  description="Every place post-quantum cryptography has to land: 32 domains across silicon, networks, messaging, identity, data, supply chain and ledgers — with deployment status and verification steps."
+  description={`Every place post-quantum cryptography has to land: ${counts.total} domains across silicon, networks, messaging, identity, data, supply chain and ledgers — with deployment status and verification steps.`}
 >
   <section class="page-hero">
     <div class="wrap">
       <p class="eyebrow">The atlas · {counts.total} domains</p>
-      <h1 class="display">Thirty-two places<br />cryptography lives.</h1>
+      <h1 class="display">{counts.total} places<br />cryptography lives.</h1>
       <div class="hero-row">
         <p class="lede">
           Post-quantum is not one upgrade. It is a change to every trust decision in the
@@ -59,7 +59,7 @@ import { statusMeta } from "@/lib/types";
       <a class="next-card" href={url("/algorithms/")}>
         <span class="nc-kicker">Next</span>
         <span class="nc-title">The NIST shelf</span>
-        <span class="nc-body">The five standards, their sizes and the trade-offs behind each parameter set.</span>
+        <span class="nc-body">The five NIST selections, their sizes and the trade-offs behind each parameter set.</span>
         <span class="nc-arrow">→</span>
       </a>
       <a class="next-card" href={url("/planner/")}>

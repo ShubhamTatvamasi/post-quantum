@@ -183,7 +183,7 @@ export const reviewCards = [
   {
     tag: "Protocols",
     q: "How does IPsec add post-quantum key exchange?",
-    a: "RFC 9370 extends IKEv2 to run multiple key exchanges in one negotiation, so a classical ECDH and an ML-KEM exchange can be combined. Both peers must support it.",
+    a: "RFC 9370 extends IKEv2 to run multiple key exchanges in one negotiation. The separate ML-KEM transform profile is still in the RFC Editor queue, so both peers need matching vendor implementations and transform support.",
   },
   {
     tag: "Protocols",
@@ -203,7 +203,7 @@ export const reviewCards = [
   {
     tag: "Protocols",
     q: "Does S/MIME have a post-quantum standard yet?",
-    a: "OpenPGP does: RFC 9980 (June 2026). S/MIME/CMS profiles are still in IETF drafts, and client support is early for both.",
+    a: "Yes. OpenPGP has RFC 9980; CMS has pure ML-DSA (RFC 9882), ML-KEM (RFC 9936), and composite ML-DSA (RFC 10082). The CA/Browser Forum added ML-DSA and ML-KEM to its S/MIME Baseline Requirements. Client support remains early.",
   },
   {
     tag: "Deployment",
@@ -248,7 +248,7 @@ export const reviewCards = [
   {
     tag: "Policy",
     q: "What are NIST IR 8547's headline dates?",
-    a: "Deprecate quantum-vulnerable algorithms after 2030 and remove them from NIST standards by 2035, with high-risk systems migrating earlier. The final report was published 27 October 2026.",
+    a: "Deprecate quantum-vulnerable public-key algorithms after 2030 and disallow them under NIST standards after 2035. Federal high-value and high-impact systems must migrate key establishment by 2030 and signatures by 2031. The final report was published 27 October 2026.",
   },
   {
     tag: "Policy",

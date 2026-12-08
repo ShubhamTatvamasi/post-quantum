@@ -21,7 +21,7 @@ import { url } from "@/lib/site";
         <div class="counts">
           <div><span class="n">2027</span><span class="l">CNSA 2.0 procurement</span></div>
           <div><span class="n">2030</span><span class="l">NIST deprecation</span></div>
-          <div><span class="n">2035</span><span class="l">legacy removed</span></div>
+          <div><span class="n">2035</span><span class="l">legacy disallowed after</span></div>
         </div>
       </div>
     </div>
@@ -57,9 +57,9 @@ import { url } from "@/lib/site";
           <span class="r-date">2034 → 2035</span>
           <h2>Removal</h2>
           <p>
-            NIST removes the old algorithms from its standards. US, UK and EU targets
-            converge on full migration. At this point “classical” is not a fallback; it is
-            an unsupported configuration.
+            NIST disallows quantum-vulnerable public-key algorithms under its standards
+            after 2035. US, UK and EU targets converge on full migration. At this point
+            “classical” is not a fallback; it is an unsupported configuration.
           </p>
         </div>
       </div>
@@ -78,10 +78,10 @@ import { url } from "@/lib/site";
         <div class="callout callout-note">
           <p class="eyebrow">A note on dates</p>
           <p>
-            Policy dates are binding on the organizations they name — US national security
-            systems, federal agencies, UK government, EU member states. They are a useful
-            external clock for everyone else, not a legal obligation. Your real deadline is
-            the one in the planner: shelf life plus migration time.
+            These dates do not have one legal force. US federal and NSS requirements bind
+            their named systems and include exceptions; NCSC milestones are indicative;
+            the EU roadmap recommends action by member states. None is a universal deadline
+            for every organization. Your own clock is shelf life plus migration time.
           </p>
           <a class="text-link" href={url("/planner/")}>Calculate your own →</a>
         </div>

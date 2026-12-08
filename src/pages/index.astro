@@ -28,6 +28,12 @@ const statusColors: Record<Status, string> = {
   watch: "var(--threat)",
 };
 
+const statusSummary = (by: Record<Status, number>) =>
+  (Object.keys(by) as Status[])
+    .filter((status) => by[status] > 0)
+    .map((status) => `${statusMeta[status].label}: ${by[status]}`)
+    .join(", ");
+
 const deadlines = timeline.filter((t) =>
   ["2027-01-01", "2030-12-31", "2031-12-31", "2033-12-31", "2035"].includes(t.date),
 );
@@ -38,13 +44,13 @@ const entries = [
     n: "01",
     title: "The Atlas",
     sub: "Every domain, honestly graded",
-    body: "Thirty-two places cryptography lives — from boot ROM to backups — with deployment status, steps and a verification command.",
+    body: `${counts.total} places cryptography lives — from boot ROM to backups — with deployment status, steps and a verification command.`,
   },
   {
     href: "/algorithms/",
     n: "02",
     title: "The NIST shelf",
-    sub: "Five standards, compared",
+    sub: "Five NIST selections, compared",
     body: "ML-KEM, ML-DSA, SLH-DSA, FN-DSA and HQC, plus stateful hash-based signatures. Sizes, speed, status and when to use each.",
   },
   {
@@ -122,7 +128,7 @@ const cmds = [
           <div><dt>Domains mapped</dt><dd>{counts.total}</dd></div>
           <div><dt>Final NIST standards</dt><dd>3</dd></div>
           <div><dt>Human HTTPS on PQC</dt><dd>~70<span>%</span></dd></div>
-          <div><dt>Hard deadline</dt><dd>2035</dd></div>
+          <div><dt>Broad migration target</dt><dd>2035</dd></div>
         </dl>
       </div>
 
@@ -142,7 +148,7 @@ const cmds = [
       <span class="strip-item">FIPS 206 · in development</span>
       <a href="https://csrc.nist.gov/pubs/sp/800/208/final">SP 800-208 · LMS / XMSS</a>
       <a href="https://csrc.nist.gov/pubs/ir/8547/final">IR 8547 · transition</a>
-      <span class="strip-verified"><span class="dot" style="color:var(--sym)"></span>Verified Dec 2026</span>
+      <span class="strip-verified"><span class="dot" style="color:var(--sym)"></span>Verified {site.updated}</span>
     </div>
   </section>
 
@@ -216,10 +222,11 @@ const cmds = [
 
       <div class="layer-list">
         {layerStats.map((l) => (
-          <a class="layer-row" href={url(`/atlas/?layer=${l.id}`)} data-layer={l.id}>
+          <a class="layer-row" href={url(`/atlas/?layer=${l.id}#layer-${l.id}`)} data-layer={l.id}>
             <span class="lr-index" style={`color:${l.color}`}>{l.index}</span>
             <span class="lr-name">{l.name}</span>
             <span class="lr-count">{l.total}</span>
+            <span class="sr-only">{statusSummary(l.by)}</span>
             <span class="lr-bar" aria-hidden="true">
               {(Object.keys(l.by) as Status[]).map((s) =>
                 l.by[s] > 0 ? (

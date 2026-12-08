@@ -36,7 +36,7 @@ const snippets: Record<string, { lang: string; title: string; code: string }[]> 
     {
       lang: "openssl",
       title: "Generate a keypair, sign and verify",
-      code: "openssl genpkey -algorithm ML-DSA-65 -out mldsa.key\nopenssl pkey -in mldsa.key -pubout -out mldsa.pub\nopenssl dgst -sign mldsa.key -out artifact.sig artifact.bin\nopenssl dgst -verify mldsa.pub -signature artifact.sig artifact.bin",
+      code: "openssl genpkey -algorithm ML-DSA-65 -out mldsa.key\nopenssl pkey -in mldsa.key -pubout -out mldsa.pub\nopenssl pkeyutl -sign -inkey mldsa.key -in artifact.bin -out artifact.sig\nopenssl pkeyutl -verify -pubin -inkey mldsa.pub -in artifact.bin -sigfile artifact.sig",
     },
   ],
   "slh-dsa": [
@@ -76,7 +76,7 @@ const snippets: Record<string, { lang: string; title: string; code: string }[]> 
     {
       lang: "status",
       title: "Track, do not ship",
-      code: "Selected March 2025 for standardization.\nDraft expected 2026; final targeted 2027.\nNo final standard, limited production deployment.",
+      code: "Selected March 2025 for standardization as FIPS 207.\nHQC v5.1 was revised 9 November 2026.\nFinal standard targeted for 2027; sizes may still change.\nNo final standard, limited production deployment.",
     },
   ],
 };
@@ -169,7 +169,7 @@ const kindLabel =
               </tbody>
             </table>
           </div>
-          <p class="table-note">Sizes in bytes. Secret-key sizes are the serialized FIPS encodings; implementations may store seeds instead.</p>
+          <p class="table-note">Sizes in bytes. Final FIPS secret keys use expanded encodings; implementations may store seeds instead. HQC uses its v5.1 decapsulation seed. FN-DSA and HQC values are pre-standard.</p>
 
           <div class="param-cards">
             {a.params.map((p) => (

@@ -13,6 +13,12 @@
   const minYear = 1990;
   const maxYear = 2040;
   const pct = (y: number) => ((y - minYear) / (maxYear - minYear)) * 100;
+  const eventPct = (date: string, year: number) => {
+    const [, monthText, dayText] = date.split("-");
+    const month = monthText ? Number(monthText) : 6;
+    const day = dayText ? Number(dayText) : 15;
+    return pct(year + (month - 1 + (day - 1) / 31) / 12);
+  };
 
   const decades = [1990, 2000, 2010, 2020, 2030, 2040];
 
@@ -55,7 +61,7 @@
       {#each filtered as e}
         <span
           class="dot"
-          style={`left:${pct(e.year)}%;background:${kindMeta[e.kind].color}`}
+          style={`left:${eventPct(e.date, e.year)}%;background:${kindMeta[e.kind].color}`}
           aria-hidden="true"
         ></span>
       {/each}
@@ -78,6 +84,14 @@
           </div>
           <h3 id={`${timelineEventId(e)}-title`}>{e.title}</h3>
           <p>{e.body}</p>
+          {#if e.sources.length}
+            <div class="sources">
+              <span>Sources</span>
+              {#each e.sources as source}
+                <a href={source.href}>{source.label}<span aria-hidden="true"> ↗</span></a>
+              {/each}
+            </div>
+          {/if}
         </div>
       </article>
     {/each}
@@ -236,6 +250,9 @@
   }
   .body h3 { margin: 0 0 4px; font-size: 14.5px; letter-spacing: -0.01em; }
   .body p { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); max-width: 78ch; }
+  .sources { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; margin-top: 8px; font-family: var(--mono); font-size: 9px; }
+  .sources > span { color: var(--faint); letter-spacing: 0.08em; text-transform: uppercase; }
+  .sources a { color: var(--link); }
   @media (max-width: 620px) {
     .event { grid-template-columns: 46px 16px 1fr; }
     .when { padding-right: 8px; }

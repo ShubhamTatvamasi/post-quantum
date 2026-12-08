@@ -55,13 +55,13 @@
         title: "Encapsulate",
         actor: "Client",
         detail:
-          "The client samples 32 random bytes, derives a shared secret, and encrypts it to the server's public key. The result is a 1,088-byte ciphertext. Only the matching secret key can recover the secret.",
+          "The client runs ML-KEM encapsulation with the server's encapsulation key, producing a 32-byte shared secret and a 1,088-byte ciphertext. This is a KEM operation, not encrypting a chosen shared secret with RSA.",
         msg: { label: "ciphertext · public key already known", bytes: 1088, dir: "right" },
         state: [
           { k: "shared secret", v: "32 B", tone: "secret" },
           { k: "ciphertext", v: "1,088 B", tone: "public" },
         ],
-        note: "An adversary recording this sees the ciphertext. Without the secret key, it is indistinguishable from random.",
+        note: "Under the ML-KEM security assumption and a correct implementation, the ciphertext does not reveal the shared secret to a passive adversary.",
       },
       {
         title: "Decapsulate",
@@ -117,7 +117,7 @@
           { k: "message", v: "any size", tone: "neutral" },
           { k: "signature", v: "3,309 B", tone: "public" },
         ],
-        note: "Always sign a context string, not raw bytes. The same key may sign tokens, code and documents.",
+        note: "Use the protocol's domain-separation context alongside the exact message. Do not reuse a signature from one protocol context in another.",
       },
       {
         title: "Publish",
@@ -156,8 +156,8 @@
         title: "Client key shares",
         actor: "Client",
         detail:
-          "The client sends its 32-byte X25519 ephemeral share and its 1,184-byte ML-KEM-768 encapsulation key. In TLS, the client—not the server—supplies the ML-KEM public key.",
-        msg: { label: "X25519 share + ML-KEM encapsulation key", bytes: 1216, dir: "right" },
+          "The client sends its 1,184-byte ML-KEM-768 encapsulation key followed by its 32-byte X25519 ephemeral share. In TLS, the client—not the server—supplies the ML-KEM public key.",
+        msg: { label: "ML-KEM encapsulation key + X25519 share", bytes: 1216, dir: "right" },
         state: [{ k: "client share", v: "1,216 B — public", tone: "public" }],
         note: "RFC 10024 defines the X25519MLKEM768 client share as 1,216 bytes before TLS record framing.",
       },
@@ -165,8 +165,8 @@
         title: "Server key shares",
         actor: "Server",
         detail:
-          "The server returns its 32-byte X25519 share and a 1,088-byte ML-KEM ciphertext encapsulated to the client's key. Both sides can now derive the classical and post-quantum secrets.",
-        msg: { label: "X25519 share + ML-KEM ciphertext", bytes: 1120, dir: "left" },
+          "The server returns its 1,088-byte ML-KEM ciphertext followed by its 32-byte X25519 share. Both sides can now derive the classical and post-quantum secrets.",
+        msg: { label: "ML-KEM ciphertext + X25519 share", bytes: 1120, dir: "left" },
         state: [
           { k: "k_classical", v: "32 B", tone: "secret" },
           { k: "k_post_quantum", v: "32 B", tone: "secret" },
@@ -177,14 +177,14 @@
         title: "Combine",
         actor: "Both",
         detail:
-          "Both secrets and the transcript are fed into a KDF. The session key depends on both. An attacker must break both algorithms to recover it.",
+          "Both secrets and the transcript are fed into a KDF. Under the combiner's security assumptions, a passive attacker who can recover only one component secret still cannot derive the session key.",
         msg: null,
         state: [
           { k: "k_classical", v: "32 B", tone: "secret" },
           { k: "k_post_quantum", v: "32 B", tone: "secret" },
           { k: "session key", v: "H(k_pq ‖ k_cl ‖ transcript)", tone: "ok" },
         ],
-        note: "This is the security argument: the hybrid is at least as strong as its strongest component.",
+        note: "With a sound combiner and correct implementations, the hybrid retains the confidentiality of its strongest component.",
       },
       {
         title: "Break the classical half",
@@ -210,15 +210,15 @@
           { k: "k_post_quantum", v: "RECOVERED", tone: "bad" },
           { k: "session key", v: "unknown", tone: "ok" },
         ],
-        note: "This is why hybrids are the default, not a compromise. They fail only if both assumptions fail.",
+        note: "This is why hybrids are the default. The algorithm-diversity argument holds when the combiner, randomness and implementations are sound.",
       },
       {
-        title: "The only losing case",
+        title: "When the model fails",
         actor: "Both",
         detail:
-          "Both algorithms broken at once, or a flaw in the combiner itself. The first is considered implausible; the second is why the combiner is standardized and reviewed rather than hand-rolled.",
+          "Breaking both algorithms defeats the diversity argument. A flawed combiner, weak randomness, vulnerable implementation or compromised endpoint can defeat it too. Standardization addresses only the first two design risks.",
         msg: null,
-        state: [{ k: "session key", v: "exposed only if both fail", tone: "bad" }],
+        state: [{ k: "session key", v: "security depends on the whole system", tone: "bad" }],
         note: "Use the standardized construction: X25519MLKEM768 in TLS, X-Wing elsewhere. Do not invent your own concatenation.",
       },
     ],
@@ -233,9 +233,9 @@
   );
 
   const adversary: Record<Mode, string> = {
-    kem: "The adversary records the public key and the ciphertext. Without the decapsulation key, the shared secret is not recoverable — now or later.",
-    sig: "The adversary can verify the signature and read the public key. They still cannot produce a valid signature for a different message.",
-    hybrid: "The adversary records both shares. The session key requires both secrets; breaking one algorithm is not enough.",
+    kem: "The adversary records the public key and ciphertext. Under the ML-KEM assumption, with a correct implementation and uncompromised endpoint, they cannot recover the shared secret.",
+    sig: "The adversary can verify the signature and read the public key. Under the ML-DSA assumption, they cannot forge a different message without the secret key.",
+    hybrid: "The adversary records both shares. With a sound combiner and correct implementations, recovering only one component secret is not enough.",
   };
 
   function setMode(m: Mode) {

@@ -55,7 +55,7 @@ export const algorithms: Algorithm[] = [
     watch: [
       "It is a KEM, not a general-purpose cipher. You encapsulate a key; you do not encrypt data with it.",
       "Decapsulation must handle invalid ciphertexts with implicit rejection — do not roll your own.",
-      "ML-KEM-512 is for constrained environments, not for a security level you can defend in a policy review.",
+      "NIST recommends ML-KEM-768 by default. Use ML-KEM-512 only when Category 1 security and a constrained environment fit your policy.",
     ],
     params: [
       { label: "ML-KEM-512", level: 1, publicKey: 800, secretKey: 1632, artifact: 768, artifactLabel: "ciphertext" },
@@ -125,23 +125,31 @@ export const algorithms: Algorithm[] = [
       "Ideal as a second, independent signature alongside ML-DSA (defense in depth).",
     ],
     watch: [
-      "Signatures are 7.9–49.9 kB. They do not fit TLS handshakes or constrained devices.",
+      "Signatures are 7.9–49.9 kB. Large certificate chains and constrained links need careful measurement, but SLH-DSA can be used in TLS.",
       "Signing is slow; the 's' variants are much slower than the 'f' variants.",
       "Not in CNSA 2.0, and not a drop-in replacement for ML-DSA in latency-sensitive paths.",
+      "Draft SP 800-230 proposes smaller limited-signature variants with a strict 2²⁴ signatures-per-key limit; they are not general-purpose FIPS 205 sets.",
     ],
     params: [
-      { label: "SLH-DSA-128s", level: 1, publicKey: 32, secretKey: 64, artifact: 7856, artifactLabel: "signature" },
-      { label: "SLH-DSA-128f", level: 1, publicKey: 32, secretKey: 64, artifact: 17088, artifactLabel: "signature" },
-      { label: "SLH-DSA-192s", level: 3, publicKey: 48, secretKey: 96, artifact: 16224, artifactLabel: "signature" },
-      { label: "SLH-DSA-192f", level: 3, publicKey: 48, secretKey: 96, artifact: 35664, artifactLabel: "signature" },
-      { label: "SLH-DSA-256s", level: 5, publicKey: 64, secretKey: 128, artifact: 29792, artifactLabel: "signature" },
-      { label: "SLH-DSA-256f", level: 5, publicKey: 64, secretKey: 128, artifact: 49856, artifactLabel: "signature" },
+      { label: "SLH-DSA-SHA2-128s", level: 1, publicKey: 32, secretKey: 64, artifact: 7856, artifactLabel: "signature" },
+      { label: "SLH-DSA-SHA2-128f", level: 1, publicKey: 32, secretKey: 64, artifact: 17088, artifactLabel: "signature" },
+      { label: "SLH-DSA-SHA2-192s", level: 3, publicKey: 48, secretKey: 96, artifact: 16224, artifactLabel: "signature" },
+      { label: "SLH-DSA-SHA2-192f", level: 3, publicKey: 48, secretKey: 96, artifact: 35664, artifactLabel: "signature" },
+      { label: "SLH-DSA-SHA2-256s", level: 5, publicKey: 64, secretKey: 128, artifact: 29792, artifactLabel: "signature" },
+      { label: "SLH-DSA-SHA2-256f", level: 5, publicKey: 64, secretKey: 128, artifact: 49856, artifactLabel: "signature" },
+      { label: "SLH-DSA-SHAKE-128s", level: 1, publicKey: 32, secretKey: 64, artifact: 7856, artifactLabel: "signature" },
+      { label: "SLH-DSA-SHAKE-128f", level: 1, publicKey: 32, secretKey: 64, artifact: 17088, artifactLabel: "signature" },
+      { label: "SLH-DSA-SHAKE-192s", level: 3, publicKey: 48, secretKey: 96, artifact: 16224, artifactLabel: "signature" },
+      { label: "SLH-DSA-SHAKE-192f", level: 3, publicKey: 48, secretKey: 96, artifact: 35664, artifactLabel: "signature" },
+      { label: "SLH-DSA-SHAKE-256s", level: 5, publicKey: 64, secretKey: 128, artifact: 29792, artifactLabel: "signature" },
+      { label: "SLH-DSA-SHAKE-256f", level: 5, publicKey: 64, secretKey: 128, artifact: 49856, artifactLabel: "signature" },
     ],
     speed: "slow",
     useCases: ["Long-lived roots", "Firmware", "Conservative backups", "Hybrid signatures"],
     accent: "sig",
     sources: [
       { label: "NIST FIPS 205", href: "https://csrc.nist.gov/pubs/fips/205/final" },
+      { label: "Draft NIST SP 800-230 · limited-signature sets", href: "https://csrc.nist.gov/pubs/sp/800/230/ipd" },
     ],
   },
   {
@@ -164,13 +172,14 @@ export const algorithms: Algorithm[] = [
       "An independent lattice assumption from ML-DSA, useful for hybrid signatures.",
     ],
     watch: [
-      "FIPS 206 is not published. No draft was available as of November 2026, and NIST changed the plan to fixed-point arithmetic in September 2026.",
+      "FIPS 206 is not published. No draft was available as of December 2026, and NIST changed the plan to fixed-point arithmetic in September 2026.",
       "Constant-time implementation is hard; floating-point and side channels have bitten multiple implementations.",
       "NIST plans to allow multiple signing-procedure variants in future SPs, which complicates validation.",
+      "The sizes below are Falcon reference values, not final FIPS 206 encodings; they may change before publication.",
     ],
     params: [
-      { label: "FN-DSA-512", level: 1, publicKey: 897, secretKey: 1281, artifact: 666, artifactLabel: "signature" },
-      { label: "FN-DSA-1024", level: 5, publicKey: 1793, secretKey: 2305, artifact: 1280, artifactLabel: "signature" },
+      { label: "FN-DSA-512", level: 1, publicKey: 897, secretKey: 1281, artifact: 666, artifactLabel: "signature", note: "Falcon reference sizes; not a final FIPS 206 encoding." },
+      { label: "FN-DSA-1024", level: 5, publicKey: 1793, secretKey: 2305, artifact: 1280, artifactLabel: "signature", note: "Falcon reference sizes; not a final FIPS 206 encoding." },
     ],
     speed: "moderate",
     useCases: ["DNSSEC", "Embedded", "Compact certificates", "Hybrid signatures"],
@@ -182,13 +191,13 @@ export const algorithms: Algorithm[] = [
   {
     id: "hqc",
     name: "HQC",
-    aka: "Hamming Quasi-Cyclic · selected 2025",
-    standard: "Draft expected 2026–2027",
+    aka: "Hamming Quasi-Cyclic · FIPS 207 in development",
+    standard: "FIPS 207 (in development)",
     kind: "kem",
     family: "Code-based",
     status: "selected",
     statusLabel: "Selected · March 2025",
-    published: "Standardization underway",
+    published: "HQC v5.1 · November 2026",
     basis:
       "Security rests on decoding random quasi-cyclic codes. A different hardness assumption from lattices, which is why NIST chose it as a backup for ML-KEM.",
     summary:
@@ -200,19 +209,21 @@ export const algorithms: Algorithm[] = [
     ],
     watch: [
       "No final standard and little production deployment. Do not put it in a 2026 product roadmap as a primary.",
-      "Public keys and ciphertexts are 2–14 kB: much larger than ML-KEM.",
+      "Public keys and ciphertexts are 2.2–14.4 kB: much larger than ML-KEM.",
       "Code-based schemes have a long cryptanalytic history, but implementation and side-channel work is immature.",
+      "Sizes follow HQC v5.1 (revised 9 November 2026): 32-byte decapsulation seeds. They remain subject to change before FIPS 207 is final.",
     ],
     params: [
-      { label: "HQC-128", level: 1, publicKey: 2249, secretKey: 2305, artifact: 4497, artifactLabel: "ciphertext" },
-      { label: "HQC-192", level: 3, publicKey: 4522, secretKey: 4602, artifact: 9042, artifactLabel: "ciphertext" },
-      { label: "HQC-256", level: 5, publicKey: 7245, secretKey: 7333, artifact: 14485, artifactLabel: "ciphertext" },
+      { label: "HQC-1", level: 1, publicKey: 2241, secretKey: 32, artifact: 4433, artifactLabel: "ciphertext", note: "HQC v5.1; formerly labelled HQC-128 in earlier specifications." },
+      { label: "HQC-3", level: 3, publicKey: 4514, secretKey: 32, artifact: 8978, artifactLabel: "ciphertext", note: "HQC v5.1; formerly labelled HQC-192 in earlier specifications." },
+      { label: "HQC-5", level: 5, publicKey: 7237, secretKey: 32, artifact: 14421, artifactLabel: "ciphertext", note: "HQC v5.1; formerly labelled HQC-256 in earlier specifications." },
     ],
     speed: "slow",
     useCases: ["Algorithm diversity", "High-assurance hybrid KEMs", "Research"],
     accent: "kem",
     sources: [
-      { label: "NIST IR 8545", href: "https://csrc.nist.gov/pubs/ir/8545/final" },
+      { label: "HQC v5.1 specification · November 2026", href: "https://pqc-hqc.org/doc/hqc_specifications_v5.1.pdf" },
+      { label: "NIST IR 8545 · selection report", href: "https://csrc.nist.gov/pubs/ir/8545/final" },
     ],
   },
   {
@@ -288,8 +299,8 @@ export const algorithms: Algorithm[] = [
 
 /** Baselines for the size comparison. Not post-quantum; shown for scale. */
 export const baselines = [
-  { label: "RSA-2048", publicKey: 256, secretKey: 1190, artifact: 256, artifactLabel: "signature" as const },
-  { label: "ECDSA P-256", publicKey: 64, secretKey: 32, artifact: 64, artifactLabel: "signature" as const },
+  { label: "RSA-2048", publicKey: 256, secretKey: null, artifact: 256, artifactLabel: "signature" as const },
+  { label: "ECDSA P-256", publicKey: 65, secretKey: 32, artifact: 64, artifactLabel: "signature" as const },
   { label: "Ed25519", publicKey: 32, secretKey: 32, artifact: 64, artifactLabel: "signature" as const },
 ];
 

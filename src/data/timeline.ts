@@ -2,6 +2,11 @@ import { slugify } from "@/lib/slug";
 
 export type EventKind = "standard" | "policy" | "deploy" | "research";
 
+export interface TimelineSource {
+  label: string;
+  href: string;
+}
+
 export interface TimelineEvent {
   date: string;
   year: number;
@@ -9,7 +14,10 @@ export interface TimelineEvent {
   title: string;
   body: string;
   tag?: string;
+  sources: TimelineSource[];
 }
+
+type TimelineEventInput = Omit<TimelineEvent, "sources">;
 
 export function timelineEventId(event: Pick<TimelineEvent, "date" | "title">) {
   return `ev-${event.date}-${slugify(event.title)}`;
@@ -22,7 +30,7 @@ export const kindMeta: Record<EventKind, { label: string; color: string }> = {
   research: { label: "Research", color: "var(--threat)" },
 };
 
-export const timeline: TimelineEvent[] = [
+const events: TimelineEventInput[] = [
   {
     date: "1994",
     year: 1994,
@@ -32,19 +40,19 @@ export const timeline: TimelineEvent[] = [
     tag: "The threat",
   },
   {
-    date: "2016-04",
+    date: "2016-12-20",
     year: 2016,
     kind: "standard",
     title: "NIST calls for post-quantum proposals",
-    body: "NIST opens a public competition for quantum-resistant key establishment and signatures, modeled on the AES and SHA-3 processes.",
+    body: "After publishing NIST IR 8105 in April, NIST issues the formal public call for quantum-resistant key establishment and signature proposals, modeled on the AES and SHA-3 processes.",
     tag: "NIST PQC",
   },
   {
-    date: "2017-11",
+    date: "2017-12-21",
     year: 2017,
     kind: "standard",
-    title: "69 submissions arrive",
-    body: "The first round begins with 69 candidate schemes from teams around the world. The field will be narrowed over three rounds and several years.",
+    title: "69 submissions accepted for round one",
+    body: "NIST receives 82 submission packages and accepts 69 as complete and proper. The field will be narrowed over three rounds and several years.",
     tag: "NIST PQC",
   },
   {
@@ -84,7 +92,7 @@ export const timeline: TimelineEvent[] = [
     year: 2023,
     kind: "deploy",
     title: "Signal deploys PQXDH",
-    body: "Signal adds ML-KEM to its X3DH handshake, making post-quantum key establishment the default for one of the most widely used E2EE messengers.",
+    body: "Signal adds CRYSTALS-Kyber to its X3DH handshake, before the final FIPS 203 encoding existed. PQXDH protects new sessions against recorded-today, quantum-decrypted-later attacks; its authentication remains classical.",
     tag: "Messaging",
   },
   {
@@ -92,7 +100,7 @@ export const timeline: TimelineEvent[] = [
     year: 2024,
     kind: "deploy",
     title: "Apple ships PQ3 for iMessage",
-    body: "PQ3 combines post-quantum key establishment with ongoing rekeying, which Apple calls Level 3 security. It is the first mainstream messenger at that level.",
+    body: "PQ3 combines pre-standard Kyber-1024 establishment, Kyber-768 rekeying and classical primitives. Apple calls this Level 3: post-quantum protection for both initial establishment and ongoing rekeying.",
     tag: "Messaging",
   },
   {
@@ -107,8 +115,8 @@ export const timeline: TimelineEvent[] = [
     date: "2024-11",
     year: 2024,
     kind: "deploy",
-    title: "Chrome enables hybrid post-quantum TLS by default",
-    body: "A hybrid X25519 + Kyber group ships to hundreds of millions of browsers. Within two years, roughly 70% of human HTTPS traffic to major edges negotiates a post-quantum group.",
+    title: "Chrome switches to standardized ML-KEM",
+    body: "Chrome 131 replaces the earlier X25519Kyber768 draft, deployed since 2023, with X25519MLKEM768 by default. Within two years, roughly 70% of human HTTPS traffic to major edges negotiates a post-quantum group.",
     tag: "HTTPS",
   },
   {
@@ -116,7 +124,7 @@ export const timeline: TimelineEvent[] = [
     year: 2024,
     kind: "policy",
     title: "NIST publishes the first IR 8547 draft",
-    body: "The transition report proposes deprecating RSA and elliptic-curve algorithms after 2030 and removing them from NIST standards by 2035.",
+    body: "The transition report proposes deprecating RSA and elliptic-curve algorithms after 2030 and disallowing them under NIST standards and guidelines after 2035.",
     tag: "Transition",
   },
   {
@@ -144,12 +152,20 @@ export const timeline: TimelineEvent[] = [
     tag: "Cloud",
   },
   {
-    date: "2025-09",
+    date: "2025-10-02",
     year: 2025,
     kind: "deploy",
     title: "Signal adds a post-quantum ratchet",
     body: "Signal's Triple Ratchet combines the Double Ratchet with SPQR, so message keys keep rotating under post-quantum assumptions rather than only at session setup.",
     tag: "Messaging",
+  },
+  {
+    date: "2026-04-13",
+    year: 2026,
+    kind: "standard",
+    title: "Smaller SLH-DSA variants proposed for limited use",
+    body: "Draft SP 800-230 proposes six parameter sets with smaller signatures and faster verification for software, firmware and certificates. The trade-off is a strict lifetime limit of 2²⁴ signatures per key; these are not general-purpose replacements for FIPS 205.",
+    tag: "Hash-based signatures",
   },
   {
     date: "2026-05-14",
@@ -188,16 +204,40 @@ export const timeline: TimelineEvent[] = [
     year: 2026,
     kind: "policy",
     title: "NIST IR 8547 is finalized",
-    body: "The transition report makes the timeline explicit: deprecate quantum-vulnerable algorithms after 2030, remove them by 2035, and move high-risk systems earlier. It also confirms FIPS 206 is still in development.",
+    body: "The final report deprecates quantum-vulnerable public-key algorithms after 2030 and disallows them after 2035. It also incorporates accelerated federal deadlines: high-value and high-impact systems need PQC key establishment by 2030 and signatures by 2031.",
     tag: "Transition",
+  },
+  {
+    date: "2026-09-10",
+    year: 2026,
+    kind: "deploy",
+    title: "Cloudflare enables ML-DSA-44 DNSSEC validation",
+    body: "Cloudflare's 1.1.1.1 resolver starts validating ML-DSA-44 DNSSEC signatures, an early production test of post-quantum authentication for naming infrastructure.",
+    tag: "DNSSEC",
+  },
+  {
+    date: "2026-11-09",
+    year: 2026,
+    kind: "standard",
+    title: "HQC v5.1 updates the candidate encodings",
+    body: "The revised HQC specification adopts HQC-1/3/5 names, 32-byte decapsulation seeds, and smaller public keys and ciphertexts than the earlier round-four table. FIPS 207 is still in development, so these values can change.",
+    tag: "Diversity",
   },
   {
     date: "2026-11",
     year: 2026,
     kind: "deploy",
-    title: "Post-quantum hardware and DNS arrive",
-    body: "Yubico opens a PQ authenticator beta with ML-DSA and ML-KEM. Cloudflare's 1.1.1.1 starts validating ML-DSA-44 DNSSEC signatures. The long tail starts to move.",
+    title: "Post-quantum authenticator beta arrives",
+    body: "Yubico opens a post-quantum authenticator beta with ML-DSA and ML-KEM, giving hardware-backed identity an early migration path while WebAuthn algorithm work continues.",
     tag: "Hardware",
+  },
+  {
+    date: "2026-12-02",
+    year: 2026,
+    kind: "policy",
+    title: "NSA calls for immediate PQC action",
+    body: "NSA tells National Security System owners and vendors to accelerate inventories, risk triage, quantum-resistant firmware roots and CNSA 2.0 procurement now rather than waiting for the final transition deadlines.",
+    tag: "CNSA 2.0",
   },
   {
     date: "2027-01-01",
@@ -211,8 +251,8 @@ export const timeline: TimelineEvent[] = [
     date: "2027",
     year: 2027,
     kind: "standard",
-    title: "HQC final expected; FIPS 206 still pending",
-    body: "HQC's final standard is targeted for 2027. FN-DSA (FIPS 206) has no announced date; NIST was still revising its plan in late 2026.",
+    title: "FIPS 207 expected; FIPS 206 still pending",
+    body: "HQC's final FIPS 207 standard is targeted for 2027. FN-DSA (FIPS 206) has no announced date; NIST was still revising its plan in late 2026.",
     tag: "Watch",
   },
   {
@@ -228,15 +268,15 @@ export const timeline: TimelineEvent[] = [
     year: 2030,
     kind: "policy",
     title: "The first hard wall",
-    body: "NIST deprecates RSA and ECC. CNSA 2.0 networking and software/firmware signing become exclusive. EU high-risk use cases must be migrated. Equipment that cannot support PQC is phased out of NSS.",
+    body: "US federal high-value and high-impact systems must adopt PQC key establishment. NIST deprecation begins after this date; CNSA 2.0 networking and software/firmware signing become exclusive, EU high-risk use cases are targeted for completion, and equipment that cannot support CNSA 2.0 is phased out of NSS unless excepted.",
     tag: "Deadline",
   },
   {
     date: "2031-12-31",
     year: 2031,
     kind: "policy",
-    title: "CNSA 2.0 mandated; UK high-priority complete",
-    body: "CNSA 2.0 algorithms become mandatory across NSS. UK organizations complete their highest-priority migrations, with a route to full coverage by 2035.",
+    title: "Federal signatures, CNSA 2.0 and UK priorities",
+    body: "US federal high-value and high-impact systems must adopt PQC signatures. CNSA 2.0 becomes mandatory across NSS unless excepted, and the NCSC's indicative milestone calls for the highest-priority migrations to be complete.",
     tag: "Deadline",
   },
   {
@@ -251,8 +291,123 @@ export const timeline: TimelineEvent[] = [
     date: "2035",
     year: 2035,
     kind: "policy",
-    title: "Legacy algorithms removed",
-    body: "NIST removes quantum-vulnerable algorithms from its standards. EU medium-risk use cases and the broader US and UK migration targets complete by this date. Anything still classical is outside the standard.",
+    title: "Legacy public-key algorithms disallowed",
+    body: "After 2035, NIST disallows quantum-vulnerable public-key algorithms under its standards and guidelines. EU medium-risk use cases and broader US and UK migration targets complete by this date; exceptions and legacy-use rules remain context-specific.",
     tag: "Deadline",
   },
 ];
+
+const nistTransition: TimelineSource = {
+  label: "NIST IR 8547",
+  href: "https://csrc.nist.gov/pubs/ir/8547/final",
+};
+const cnsa: TimelineSource = {
+  label: "NSA PQC resource hub",
+  href: "https://www.nsa.gov/cybersecurity/post-quantum-cryptography-resource-hub/",
+};
+const ncsc: TimelineSource = {
+  label: "UK NCSC migration timelines",
+  href: "https://www.ncsc.gov.uk/guidance/pqc-migration-timelines",
+};
+const eu: TimelineSource = {
+  label: "EU coordinated PQC roadmap",
+  href: "https://digital-strategy.ec.europa.eu/en/policies/post-quantum-cryptography",
+};
+const nistTimeline: TimelineSource = {
+  label: "NIST workshops and timeline",
+  href: "https://csrc.nist.gov/projects/post-quantum-cryptography/workshops-and-timeline",
+};
+const hqcSelection: TimelineSource = {
+  label: "NIST selects HQC",
+  href: "https://www.nist.gov/news-events/news/2025/03/nist-selects-hqc-fifth-algorithm-post-quantum-encryption",
+};
+
+const sourcesByTitle: Record<string, TimelineSource[]> = {
+  "Shor's algorithm": [
+    { label: "Shor's 1997 journal paper", href: "https://doi.org/10.1137/S0097539795293172" },
+  ],
+  "NIST calls for post-quantum proposals": [nistTimeline],
+  "69 submissions accepted for round one": [nistTimeline],
+  "SP 800-208 approves LMS and XMSS": [
+    { label: "NIST SP 800-208", href: "https://csrc.nist.gov/pubs/sp/800/208/final" },
+  ],
+  "OpenSSH 9.0 turns on hybrid key exchange": [
+    { label: "OpenSSH 9.0 release notes", href: "https://openssh.com/txt/release-9.0" },
+  ],
+  "NIST selects Kyber, Dilithium, Falcon and SPHINCS+": [
+    { label: "NIST IR 8413", href: "https://csrc.nist.gov/pubs/ir/8413/final" },
+  ],
+  "CISA, NSA and NIST publish a migration playbook": [
+    { label: "CISA Quantum Readiness", href: "https://cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography" },
+  ],
+  "Signal deploys PQXDH": [
+    { label: "Signal PQXDH announcement", href: "https://signal.org/blog/pqxdh/" },
+    { label: "PQXDH specification", href: "https://signal.org/docs/specifications/pqxdh/" },
+  ],
+  "Apple ships PQ3 for iMessage": [
+    { label: "Apple PQ3 security research", href: "https://security.apple.com/blog/imessage-pq3" },
+  ],
+  "FIPS 203, 204 and 205 are final": [
+    { label: "NIST standards announcement", href: "https://www.nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards" },
+  ],
+  "Chrome switches to standardized ML-KEM": [
+    { label: "Chromium Q4 2024 update", href: "https://chromium.org/Home/chromium-security/quarterly-updates/" },
+    { label: "Cloudflare Radar adoption", href: "https://radar.cloudflare.com/post-quantum" },
+  ],
+  "NIST publishes the first IR 8547 draft": [
+    { label: "NIST IR 8547 draft history", href: "https://csrc.nist.gov/pubs/ir/8547/ipd" },
+  ],
+  "HQC selected as the backup KEM": [hqcSelection],
+  "OpenSSH 10.0 makes ML-KEM the default": [
+    { label: "OpenSSH 10.0 release notes", href: "https://openssh.com/txt/release-10.0" },
+  ],
+  "Cloud KMS adds ML-DSA signing": [
+    { label: "AWS KMS ML-DSA announcement", href: "https://aws.amazon.com/about-aws/whats-new/2025/06/aws-kms-post-quantum-ml-dsa-digital-signatures/" },
+  ],
+  "Signal adds a post-quantum ratchet": [
+    { label: "Signal post-quantum ratchets", href: "https://signal.org/blog/spqr/" },
+  ],
+  "Smaller SLH-DSA variants proposed for limited use": [
+    { label: "Draft NIST SP 800-230", href: "https://csrc.nist.gov/pubs/sp/800/230/ipd" },
+  ],
+  "Nine additional signature candidates advance": [
+    { label: "NIST IR 8610", href: "https://csrc.nist.gov/pubs/ir/8610/final" },
+  ],
+  "Post-quantum OpenPGP and engineering guidance": [
+    { label: "RFC 9980 · OpenPGP", href: "https://www.rfc-editor.org/rfc/rfc9980" },
+    { label: "RFC 9958 · engineering guidance", href: "https://www.rfc-editor.org/rfc/rfc9958" },
+  ],
+  "RFC 10042 standardizes hybrid SSH": [
+    { label: "RFC 10042", href: "https://www.rfc-editor.org/rfc/rfc10042" },
+  ],
+  "OpenSSH 10.6 adds hybrid ML-DSA signatures": [
+    { label: "OpenSSH 10.6 release notes", href: "https://openssh.com/txt/release-10.6" },
+  ],
+  "NIST IR 8547 is finalized": [nistTransition],
+  "Cloudflare enables ML-DSA-44 DNSSEC validation": [
+    { label: "Cloudflare post-quantum DNSSEC", href: "https://blog.cloudflare.com/post-quantum-dnssec-1111/" },
+  ],
+  "HQC v5.1 updates the candidate encodings": [
+    { label: "HQC v5.1 specification", href: "https://pqc-hqc.org/doc/hqc_specifications_v5.1.pdf" },
+  ],
+  "Post-quantum authenticator beta arrives": [
+    { label: "Yubico PQC beta program", href: "https://yubico.com/pqc-beta-program" },
+  ],
+  "NSA calls for immediate PQC action": [
+    { label: "NSA immediate PQC advisory", href: "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/" },
+  ],
+  "CNSA 2.0 required for new NSS acquisitions": [cnsa],
+  "FIPS 207 expected; FIPS 206 still pending": [hqcSelection],
+  "UK discovery deadline": [ncsc],
+  "The first hard wall": [nistTransition, cnsa, eu],
+  "Federal signatures, CNSA 2.0 and UK priorities": [nistTransition, cnsa, ncsc],
+  "Browsers, servers and operating systems": [cnsa],
+  "Legacy public-key algorithms disallowed": [nistTransition, ncsc, eu],
+};
+
+export const timeline: TimelineEvent[] = events
+  .map((event) => ({
+    ...event,
+    sources: sourcesByTitle[event.title] ?? [],
+  }))
+  .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
